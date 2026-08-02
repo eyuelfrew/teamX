@@ -61,6 +61,8 @@ try {
         password VARCHAR(255) NOT NULL,
         role ENUM('admin','member') DEFAULT 'member',
         avatar_color VARCHAR(7) DEFAULT '#6c5ce7',
+        reset_token VARCHAR(255) DEFAULT NULL,
+        reset_expires DATETIME DEFAULT NULL,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )");
 
@@ -158,6 +160,14 @@ try {
         $pdo->exec("ALTER TABLE tasks ADD COLUMN completed_at TIMESTAMP NULL AFTER due_date");
     } catch (PDOException $e) { /* column already exists */ }
 
+    // Add reset_token columns to users if missing (safe to run multiple times)
+    try {
+        $pdo->exec("ALTER TABLE users ADD COLUMN reset_token VARCHAR(255) DEFAULT NULL");
+    } catch (PDOException $e) { /* column already exists */ }
+    try {
+        $pdo->exec("ALTER TABLE users ADD COLUMN reset_expires DATETIME DEFAULT NULL");
+    } catch (PDOException $e) { /* column already exists */ }
+
     // Add performance indexes (safe to run multiple times)
     $indexes = [
         "CREATE INDEX idx_notifications_user_read ON notifications (user_id, is_read, created_at)",
@@ -248,7 +258,6 @@ try {
         notify_task_completed TINYINT(1) DEFAULT 1,
         notify_project_created TINYINT(1) DEFAULT 1,
         notify_project_updated TINYINT(1) DEFAULT 1,
-
         notify_member_joined TINYINT(1) DEFAULT 1,
         email_task_assigned TINYINT(1) DEFAULT 1,
         email_task_completed TINYINT(1) DEFAULT 1,
@@ -289,9 +298,228 @@ try {
         foreach ($defaultSettings as $s) {
             $stmt->execute($s);
         }
+    }    // Departments table
+    $pdo->exec("CREATE TABLE IF NOT EXISTS departments (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        name VARCHAR(200) NOT NULL,
+        description TEXT,
+        parent_id INT DEFAULT NULL,
+        manager_id INT DEFAULT NULL,
+        head_id INT DEFAULT NULL,
+        budget DECIMAL(12,2) DEFAULT 0,
+        status ENUM('active','inactive') DEFAULT 'active',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (parent_id) REFERENCES departments(id) ON DELETE SET NULL,
+        FOREIGN KEY (manager_id) REFERENCES members(id) ON DELETE SET NULL,
+        FOREIGN KEY (head_id) REFERENCES members(id) ON DELETE SET NULL
+    )");
+
+    // Positions table
+    $pdo->exec("CREATE TABLE IF NOT EXISTS positions (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        name VARCHAR(100) NOT NULL,
+        level INT DEFAULT 1,
+        department_id INT DEFAULT NULL,
+        description TEXT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (department_id) REFERENCES departments(id) ON DELETE SET NULL
+    )");
+
+    // Financial transactions table
+    $pdo->exec("CREATE TABLE IF NOT EXISTS financial_transactions (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        type ENUM('income','expense','transfer') NOT NULL,
+        category VARCHAR(100) NOT NULL,
+        amount DECIMAL(12,2) NOT NULL,
+        description TEXT,
+        reference_number VARCHAR(100),
+        project_id INT DEFAULT NULL,
+        department_id INT DEFAULT NULL,
+        transaction_date DATE NOT NULL,
+        payment_method VARCHAR(50),
+        status ENUM('pending','completed','cancelled') DEFAULT 'completed',
+        created_by INT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE SET NULL,
+        FOREIGN KEY (department_id) REFERENCES departments(id) ON DELETE SET NULL,
+        FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+    )");
+
+    // Invoices table
+    $pdo->exec("CREATE TABLE IF NOT EXISTS invoices (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        invoice_number VARCHAR(50) NOT NULL UNIQUE,
+        client_name VARCHAR(200) NOT NULL,
+        client_email VARCHAR(255),
+        project_id INT DEFAULT NULL,
+        subtotal DECIMAL(12,2) NOT NULL DEFAULT 0,
+        tax_rate DECIMAL(5,2) DEFAULT 0,
+        tax_amount DECIMAL(12,2) DEFAULT 0,
+        total DECIMAL(12,2) NOT NULL DEFAULT 0,
+        status ENUM('draft','sent','paid','overdue','cancelled') DEFAULT 'draft',
+        due_date DATE,
+        paid_date DATE,
+        notes TEXT,
+        created_by INT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE SET NULL,
+        FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+    )");
+
+    // Invoice items table
+    $pdo->exec("CREATE TABLE IF NOT EXISTS invoice_items (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        invoice_id INT NOT NULL,
+        description VARCHAR(255) NOT NULL,
+        quantity DECIMAL(10,2) DEFAULT 1,
+        unit_price DECIMAL(12,2) NOT NULL,
+        amount DECIMAL(12,2) NOT NULL,
+        FOREIGN KEY (invoice_id) REFERENCES invoices(id) ON DELETE CASCADE
+    )");
+
+    // Add reporting structure to members (safe to run multiple times)
+    try {
+        $pdo->exec("ALTER TABLE members ADD COLUMN reports_to INT DEFAULT NULL AFTER department");
+        $pdo->exec("ALTER TABLE members ADD COLUMN position_id INT DEFAULT NULL AFTER reports_to");
+        $pdo->exec("ALTER TABLE members ADD FOREIGN KEY (reports_to) REFERENCES members(id) ON DELETE SET NULL");
+        $pdo->exec("ALTER TABLE members ADD FOREIGN KEY (position_id) REFERENCES positions(id) ON DELETE SET NULL");
+    } catch (PDOException $e) { /* columns already exist */ }
+
+    // Add department_id to members (safe to run multiple times)
+    try {
+        $pdo->exec("ALTER TABLE members ADD COLUMN department_id INT DEFAULT NULL AFTER department");
+        $pdo->exec("ALTER TABLE members ADD FOREIGN KEY (department_id) REFERENCES departments(id) ON DELETE SET NULL");
+    } catch (PDOException $e) { /* column already exists */ }
+
+    // Insert default departments if empty
+    $deptCount = $pdo->query("SELECT COUNT(*) FROM departments")->fetchColumn();
+    if ($deptCount == 0) {
+        $defaultDepts = [
+            ['Executive', 'Executive leadership team', null, null],
+            ['Engineering', 'Software development and technical operations', null, null],
+            ['Marketing', 'Marketing, branding, and communications', null, null],
+            ['Sales', 'Sales and business development', null, null],
+            ['Human Resources', 'Human resources and people operations', null, null],
+            ['Finance', 'Finance, accounting, and legal', null, null],
+            ['Operations', 'Operations and administration', null, null],
+        ];
+        $stmt = $pdo->prepare("INSERT INTO departments (name, description, parent_id, manager_id) VALUES (?, ?, ?, ?)");
+        foreach ($defaultDepts as $d) {
+            $stmt->execute($d);
+        }
     }
 
-} catch (PDOException $e) {
+    // Insert default positions if empty
+    $posCount = $pdo->query("SELECT COUNT(*) FROM positions")->fetchColumn();
+    if ($posCount == 0) {
+        $defaultPositions = [
+            ['CEO', 10, null],
+            ['CTO', 9, null],
+            ['VP', 8, null],
+            ['Director', 7, null],
+            ['Manager', 6, null],
+            ['Team Lead', 5, null],
+            ['Senior', 4, null],
+            ['Mid-Level', 3, null],
+            ['Junior', 2, null],
+            ['Intern', 1, null],
+        ];
+        $stmt = $pdo->prepare("INSERT INTO positions (name, level, department_id) VALUES (?, ?, ?)");
+        foreach ($defaultPositions as $p) {
+            $stmt->execute($p);
+        }
+    }
+
+    // Permissions table
+    $pdo->exec("CREATE TABLE IF NOT EXISTS permissions (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        name VARCHAR(100) NOT NULL UNIQUE,
+        description TEXT,
+        category VARCHAR(50) NOT NULL DEFAULT 'general',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )");
+
+    // Role permissions junction table
+    $pdo->exec("CREATE TABLE IF NOT EXISTS role_permissions (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        role VARCHAR(50) NOT NULL,
+        permission_id INT NOT NULL,
+        UNIQUE KEY unique_role_permission (role, permission_id),
+        FOREIGN KEY (permission_id) REFERENCES permissions(id) ON DELETE CASCADE
+    )");
+
+    // Insert default permissions if empty
+    $permCount = $pdo->query("SELECT COUNT(*) FROM permissions")->fetchColumn();
+    if ($permCount == 0) {
+        $defaultPermissions = [
+            // Projects
+            ['projects.view', 'View projects', 'projects'],
+            ['projects.create', 'Create projects', 'projects'],
+            ['projects.edit', 'Edit projects', 'projects'],
+            ['projects.delete', 'Delete projects', 'projects'],
+            // Tasks
+            ['tasks.view', 'View tasks', 'tasks'],
+            ['tasks.create', 'Create tasks', 'tasks'],
+            ['tasks.edit', 'Edit tasks', 'tasks'],
+            ['tasks.delete', 'Delete tasks', 'tasks'],
+            ['tasks.assign', 'Assign tasks to members', 'tasks'],
+            // Team
+            ['team.view', 'View team members', 'team'],
+            ['team.create', 'Add team members', 'team'],
+            ['team.edit', 'Edit team members', 'team'],
+            ['team.delete', 'Delete team members', 'team'],
+            // Departments
+            ['departments.view', 'View departments', 'departments'],
+            ['departments.create', 'Create departments', 'departments'],
+            ['departments.edit', 'Edit departments', 'departments'],
+            ['departments.delete', 'Delete departments', 'departments'],
+            // Finance
+            ['finance.view', 'View finance data', 'finance'],
+            ['finance.create', 'Create transactions', 'finance'],
+            ['finance.edit', 'Edit transactions', 'finance'],
+            ['finance.delete', 'Delete transactions', 'finance'],
+            ['finance.invoices', 'Manage invoices', 'finance'],
+            ['finance.budget', 'View budget tracking', 'finance'],
+            // Reports
+            ['reports.view', 'View reports', 'reports'],
+            ['reports.department', 'View department reports', 'reports'],
+            // Sprints
+            ['sprints.view', 'View sprints', 'sprints'],
+            ['sprints.create', 'Create sprints', 'sprints'],
+            ['sprints.edit', 'Edit sprints', 'sprints'],
+            ['sprints.delete', 'Delete sprints', 'sprints'],
+            // Settings
+            ['settings.view', 'View settings', 'settings'],
+            ['settings.edit', 'Edit settings', 'settings'],
+            ['settings.users', 'Manage users', 'settings'],
+            // Notifications
+            ['notifications.view', 'View notifications', 'notifications'],
+        ];
+        $stmt = $pdo->prepare("INSERT INTO permissions (name, description, category) VALUES (?, ?, ?)");
+        foreach ($defaultPermissions as $p) {
+            $stmt->execute($p);
+        }
+
+        // Assign all permissions to admin role
+        $allPerms = $pdo->query("SELECT id FROM permissions")->fetchAll(PDO::FETCH_COLUMN);
+        $stmt = $pdo->prepare("INSERT INTO role_permissions (role, permission_id) VALUES (?, ?)");
+        foreach ($allPerms as $permId) {
+            $stmt->execute(['admin', $permId]);
+        }
+
+        // Assign basic permissions to member role
+        $memberPerms = ['projects.view', 'tasks.view', 'tasks.create', 'tasks.edit', 'team.view', 'departments.view', 'reports.view', 'sprints.view', 'sprints.create', 'sprints.edit', 'notifications.view'];
+        foreach ($memberPerms as $permName) {
+            $perm = $pdo->prepare("SELECT id FROM permissions WHERE name = ?");
+            $perm->execute([$permName]);
+            $permId = $perm->fetchColumn();
+            if ($permId) {
+                $stmt->execute(['member', $permId]);
+            }
+        }
+    }
+
+    } catch (PDOException $e) {
     if (str_contains($e->getMessage(), 'could not find driver')) {
         die('The PHP MySQL PDO driver is not installed. Enable the PDO MySQL extension in your PHP installation before continuing. On Ubuntu/Debian, install php8.3-mysql (or php-mysql); on XAMPP, enable pdo_mysql in php.ini and restart Apache.');
     }

@@ -103,6 +103,89 @@ function requireAdmin() {
     }
 }
 
+// Permission-based access control
+function getUserPermissions($userId = null) {
+    global $pdo;
+    $userId = $userId ?? ($_SESSION['user_id'] ?? 0);
+    if (!$userId) return [];
+    
+    // Check session cache first
+    if (isset($_SESSION['user_permissions']) && $_SESSION['user_permissions']['user_id'] === $userId) {
+        return $_SESSION['user_permissions']['permissions'];
+    }
+    
+    // Admins have all permissions
+    $user = currentUser();
+    if ($user && $user['role'] === 'admin') {
+        $stmt = $pdo->query("SELECT name FROM permissions");
+        $permissions = $stmt->fetchAll(PDO::FETCH_COLUMN);
+    } else {
+        $stmt = $pdo->prepare(
+            "SELECT p.name FROM permissions p
+             INNER JOIN role_permissions rp ON p.id = rp.permission_id
+             INNER JOIN users u ON rp.role = u.role
+             WHERE u.id = ?"
+        );
+        $stmt->execute([$userId]);
+        $permissions = $stmt->fetchAll(PDO::FETCH_COLUMN);
+    }
+    
+    // Cache in session
+    $_SESSION['user_permissions'] = [
+        'user_id' => $userId,
+        'permissions' => $permissions
+    ];
+    
+    return $permissions;
+}
+
+function hasPermission($permission) {
+    $permissions = getUserPermissions();
+    return in_array($permission, $permissions);
+}
+
+function clearPermissionCache() {
+    unset($_SESSION['user_permissions']);
+}
+
+function requirePermission($permission) {
+    if (!hasPermission($permission)) {
+        setFlash('error', 'You do not have permission to access this page.');
+        header('Location: dashboard.php');
+        exit;
+    }
+}
+
+function getRolePermissions($role) {
+    global $pdo;
+    $stmt = $pdo->prepare(
+        "SELECT p.id, p.name, p.description, p.category
+         FROM permissions p
+         INNER JOIN role_permissions rp ON p.id = rp.permission_id
+         WHERE rp.role = ?
+         ORDER BY p.category, p.name"
+    );
+    $stmt->execute([$role]);
+    return $stmt->fetchAll();
+}
+
+function setRolePermissions($role, $permissionIds) {
+    global $pdo;
+    try {
+        // Delete existing permissions for this role
+        $pdo->prepare("DELETE FROM role_permissions WHERE role = ?")->execute([$role]);
+        
+        // Insert new permissions
+        $stmt = $pdo->prepare("INSERT INTO role_permissions (role, permission_id) VALUES (?, ?)");
+        foreach ($permissionIds as $permId) {
+            $stmt->execute([$role, intval($permId)]);
+        }
+        return true;
+    } catch (PDOException $e) {
+        return false;
+    }
+}
+
 // Include mail helper if not already loaded
 if (!function_exists('sendEmail')) {
     require_once __DIR__ . '/mail.php';

@@ -77,6 +77,20 @@ $flash = getFlash();
                 <i class="fas fa-users"></i>
                 <span>Team</span>
             </a>
+            <a href="departments.php" class="nav-item <?= in_array($currentPage, ['departments','department_create','department_edit']) ? 'active' : '' ?>">
+                <i class="fas fa-sitemap"></i>
+                <span>Departments</span>
+            </a>
+            <a href="orgchart.php" class="nav-item <?= $currentPage === 'orgchart' ? 'active' : '' ?>">
+                <i class="fas fa-project-diagram"></i>
+                <span>Org Chart</span>
+            </a>
+            <?php if (hasPermission('finance.view')): ?>
+            <a href="finance.php" class="nav-item <?= in_array($currentPage, ['finance','finance_transactions','finance_transaction_create','finance_invoices','finance_invoice_create']) ? 'active' : '' ?>">
+                <i class="fas fa-dollar-sign"></i>
+                <span>Finance</span>
+            </a>
+            <?php endif; ?>
             <a href="sprints.php" class="nav-item <?= in_array($currentPage, ['sprints','sprint_create','sprint_view']) ? 'active' : '' ?>">
                 <i class="fas fa-running"></i>
                 <span>Sprints</span>
@@ -91,15 +105,25 @@ $flash = getFlash();
             </a>
 
             <?php if (isAdmin()): ?>
+            <a href="users.php" class="nav-item <?= in_array($currentPage, ['users','user_create','user_edit']) ? 'active' : '' ?>">
+                <i class="fas fa-users-cog"></i>
+                <span>Users</span>
+            </a>
+            <a href="permissions.php" class="nav-item <?= $currentPage === 'permissions' ? 'active' : '' ?>">
+                <i class="fas fa-shield-alt"></i>
+                <span>Permissions</span>
+            </a>
+            <a href="module_marketplace.php" class="nav-item <?= in_array($currentPage, ['module_marketplace','module_settings']) ? 'active' : '' ?>">
+                <i class="fas fa-store"></i>
+                <span>Modules</span>
+            </a>
             <a href="settings.php" class="nav-item <?= $currentPage === 'settings' ? 'active' : '' ?>">
                 <i class="fas fa-cog"></i>
                 <span>Settings</span>
             </a>
             <?php endif; ?>
-        </nav>
-
-        <div class="sidebar-footer">
-            <div class="user-profile">
+        </nav>            <div class="sidebar-footer">
+            <a href="user_profile.php" class="user-profile" style="text-decoration:none;">
                 <div class="avatar" style="background: <?= $currentUser['avatar_color'] ?>">
                     <?= getInitials($currentUser['name']) ?>
                 </div>
@@ -107,7 +131,7 @@ $flash = getFlash();
                     <span class="user-name"><?= sanitize($currentUser['name']) ?></span>
                     <span class="user-role"><?= ucfirst($currentUser['role']) ?></span>
                 </div>
-            </div>
+            </a>
             <a href="logout.php" class="nav-item logout-btn">
                 <i class="fas fa-sign-out-alt"></i>
                 <span>Logout</span>

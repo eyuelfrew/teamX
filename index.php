@@ -74,6 +74,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <div class="form-group">
                     <label class="form-label">Password</label>
                     <input type="password" name="password" class="form-control" placeholder="Enter your password" required>
+                    <div style="text-align:right; margin-top:4px;">
+                        <a href="password_reset.php" style="color:var(--accent); text-decoration:none; font-size:12px;">Forgot password?</a>
+                    </div>
                 </div>
                 <?= csrfField() ?>
                 <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center; padding:12px;">
