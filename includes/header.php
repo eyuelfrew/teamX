@@ -77,16 +77,19 @@ $flash = getFlash();
                 <i class="fas fa-users"></i>
                 <span>Team</span>
             </a>
+            <a href="sprints.php" class="nav-item <?= in_array($currentPage, ['sprints','sprint_create','sprint_view']) ? 'active' : '' ?>">
+                <i class="fas fa-running"></i>
+                <span>Sprints</span>
+            </a>
+            <a href="calendar.php" class="nav-item <?= $currentPage === 'calendar' ? 'active' : '' ?>">
+                <i class="fas fa-calendar-alt"></i>
+                <span>Calendar</span>
+            </a>
             <a href="reports.php" class="nav-item <?= $currentPage === 'reports' ? 'active' : '' ?>">
                 <i class="fas fa-chart-bar"></i>
                 <span>Reports</span>
             </a>
-            <?php if (getSetting('enable_chat', '1') === '1'): ?>
-            <a href="chat.php" class="nav-item <?= $currentPage === 'chat' ? 'active' : '' ?>">
-                <i class="fas fa-comments"></i>
-                <span>Chat</span>
-            </a>
-            <?php endif; ?>
+
             <?php if (isAdmin()): ?>
             <a href="settings.php" class="nav-item <?= $currentPage === 'settings' ? 'active' : '' ?>">
                 <i class="fas fa-cog"></i>

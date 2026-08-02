@@ -28,6 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmtMembers->execute([$_SESSION['user_id']]);
             while ($m = $stmtMembers->fetch()) {
                 createNotification($m['user_id'], 'New Project Created', "A new project '$name' has been created", 'project', $id, $_SESSION['user_id'], 'notify_project_created');
+                sendProjectCreatedEmail($m['user_id'], $name, $currentUser['name']);
             }
         } catch (Exception $e) { /* notification failed, continue */ }
         

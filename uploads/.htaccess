@@ -1,0 +1,33 @@
+# Prevent PHP execution in uploads directory
+<FilesMatch "\.php$">
+    Deny from all
+</FilesMatch>
+<FilesMatch "\.phtml$">
+    Deny from all
+</FilesMatch>
+<FilesMatch "\.php3$">
+    Deny from all
+</FilesMatch>
+<FilesMatch "\.php4$">
+    Deny from all
+</FilesMatch>
+<FilesMatch "\.php5$">
+    Deny from all
+</FilesMatch>
+<FilesMatch "\.php7$">
+    Deny from all
+</FilesMatch>
+<FilesMatch "\.pht$">
+    Deny from all
+</FilesMatch>
+<FilesMatch "\.phar$">
+    Deny from all
+</FilesMatch>
+
+# Deny directory listing
+Options -Indexes
+
+# Allow direct file access
+<IfModule mod_authz_core.c>
+    Require all granted
+</IfModule>

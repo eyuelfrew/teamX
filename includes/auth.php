@@ -103,6 +103,11 @@ function requireAdmin() {
     }
 }
 
+// Include mail helper if not already loaded
+if (!function_exists('sendEmail')) {
+    require_once __DIR__ . '/mail.php';
+}
+
 // Notification helper
 function createNotification($userId, $title, $message, $entityType = null, $entityId = null, $fromUserId = null, $prefKey = null) {
     global $pdo;
@@ -135,18 +140,7 @@ function getUnreadNotificationCount($userId = null) {
     }
 }
 
-function getUnreadChatCount($userId = null) {
-    global $pdo;
-    $userId = $userId ?? ($_SESSION['user_id'] ?? 0);
-    if (!$userId) return 0;
-    try {
-        $stmt = $pdo->prepare("SELECT COUNT(*) FROM chat_messages WHERE receiver_id = ? AND is_read = 0");
-        $stmt->execute([$userId]);
-        return (int)$stmt->fetchColumn();
-    } catch (PDOException $e) {
-        return 0;
-    }
-}
+
 
 // User notification preferences
 function getNotificationPreference($userId, $prefKey) {

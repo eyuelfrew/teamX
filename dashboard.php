@@ -2,7 +2,16 @@
 $pageTitle = 'Dashboard';
 require_once __DIR__ . '/includes/header.php';
 
+$userId = $_SESSION['user_id'];
+
+// Get current user's member ID (tasks.assigned_to references members.id)
+$memberStmt = $pdo->prepare("SELECT id FROM members WHERE user_id = ?");
+$memberStmt->execute([$userId]);
+$userMember = $memberStmt->fetch();
+$userMemberId = $userMember ? $userMember['id'] : 0;
+
 $stats = [];
+// Global stats
 $stats['total_projects'] = $pdo->query("SELECT COUNT(*) FROM projects")->fetchColumn();
 $stats['active_projects'] = $pdo->query("SELECT COUNT(*) FROM projects WHERE status = 'active'")->fetchColumn();
 $stats['total_tasks'] = $pdo->query("SELECT COUNT(*) FROM tasks")->fetchColumn();
@@ -12,18 +21,60 @@ $stats['todo_tasks'] = $pdo->query("SELECT COUNT(*) FROM tasks WHERE status = 't
 $stats['team_count'] = $pdo->query("SELECT COUNT(*) FROM members WHERE status = 'active'")->fetchColumn();
 $stats['overdue_tasks'] = $pdo->query("SELECT COUNT(*) FROM tasks WHERE due_date < CURDATE() AND status != 'done'")->fetchColumn();
 
+// User-specific stats
+$myStmt = $pdo->prepare("SELECT COUNT(*) FROM tasks WHERE assigned_to = ?");
+$myStmt->execute([$userMemberId]);
+$stats['my_tasks'] = $myStmt->fetchColumn();
+
+$myDoneStmt = $pdo->prepare("SELECT COUNT(*) FROM tasks WHERE assigned_to = ? AND status = 'done'");
+$myDoneStmt->execute([$userMemberId]);
+$stats['my_done'] = $myDoneStmt->fetchColumn();
+
+$myInProgressStmt = $pdo->prepare("SELECT COUNT(*) FROM tasks WHERE assigned_to = ? AND status = 'in_progress'");
+$myInProgressStmt->execute([$userMemberId]);
+$stats['my_in_progress'] = $myInProgressStmt->fetchColumn();
+
+$myTodoStmt = $pdo->prepare("SELECT COUNT(*) FROM tasks WHERE assigned_to = ? AND status = 'todo'");
+$myTodoStmt->execute([$userMemberId]);
+$stats['my_todo'] = $myTodoStmt->fetchColumn();
+
+$myOverdueStmt = $pdo->prepare("SELECT COUNT(*) FROM tasks WHERE assigned_to = ? AND due_date < CURDATE() AND status != 'done'");
+$myOverdueStmt->execute([$userMemberId]);
+$stats['my_overdue'] = $myOverdueStmt->fetchColumn();
+
+$myCompletionRate = $stats['my_tasks'] > 0 ? round(($stats['my_done'] / $stats['my_tasks']) * 100) : 0;
 $completionRate = $stats['total_tasks'] > 0 ? round(($stats['completed_tasks'] / $stats['total_tasks']) * 100) : 0;
 
 $projectStatuses = $pdo->query("SELECT status, COUNT(*) as cnt FROM projects GROUP BY status")->fetchAll(PDO::FETCH_KEY_PAIR);
 $taskStatuses = $pdo->query("SELECT status, COUNT(*) as cnt FROM tasks GROUP BY status")->fetchAll(PDO::FETCH_KEY_PAIR);
 $recentActivity = $pdo->query("SELECT al.*, u.name as user_name FROM activity_log al LEFT JOIN users u ON al.user_id = u.id ORDER BY al.created_at DESC LIMIT 10")->fetchAll();
 
-$upcomingTasks = $pdo->query("SELECT t.*, p.name as project_name FROM tasks t JOIN projects p ON t.project_id = p.id WHERE t.status != 'done' AND t.due_date IS NOT NULL ORDER BY t.due_date ASC LIMIT 5")->fetchAll();
+$myUpcomingStmt = $pdo->prepare("SELECT t.*, p.name as project_name FROM tasks t JOIN projects p ON t.project_id = p.id WHERE t.assigned_to = ? AND t.status != 'done' AND t.due_date IS NOT NULL ORDER BY t.due_date ASC LIMIT 5");
+$myUpcomingStmt->execute([$userMemberId]);
+$upcomingTasks = $myUpcomingStmt->fetchAll();
 
-$topProjects = $pdo->query("SELECT p.*, 
+$myProjectsStmt = $pdo->prepare("SELECT DISTINCT p.*, 
+    (SELECT COUNT(*) FROM tasks WHERE project_id = p.id AND assigned_to = ?) as my_tasks,
+    (SELECT COUNT(*) FROM tasks WHERE project_id = p.id AND assigned_to = ? AND status = 'done') as my_done,
     (SELECT COUNT(*) FROM tasks WHERE project_id = p.id) as total_tasks,
     (SELECT COUNT(*) FROM tasks WHERE project_id = p.id AND status = 'done') as done_tasks
-    FROM projects p WHERE p.status = 'active' ORDER BY p.priority DESC LIMIT 5")->fetchAll();
+    FROM projects p 
+    INNER JOIN tasks t ON t.project_id = p.id 
+    WHERE t.assigned_to = ? 
+    ORDER BY p.priority DESC, p.created_at DESC LIMIT 5");
+$myProjectsStmt->execute([$userMemberId, $userMemberId, $userMemberId]);
+$myProjects = $myProjectsStmt->fetchAll();
+
+// My Team: members who share projects with the current user
+$myTeamStmt = $pdo->prepare("SELECT DISTINCT m.id, m.name, m.email, m.role_title, m.department, m.avatar_color, m.status,
+    (SELECT COUNT(*) FROM tasks WHERE assigned_to = m.id AND status != 'done') as active_tasks
+    FROM members m
+    INNER JOIN tasks t ON t.assigned_to = m.id
+    INNER JOIN tasks t2 ON t2.project_id = t.project_id AND t2.assigned_to = ?
+    WHERE m.id != ? AND m.status = 'active'
+    ORDER BY m.name ASC LIMIT 10");
+$myTeamStmt->execute([$userMemberId, $userMemberId]);
+$myTeam = $myTeamStmt->fetchAll();
 ?>
 
 <div class="page-header">
@@ -82,6 +133,53 @@ $topProjects = $pdo->query("SELECT p.*,
     </div>
 </div>
 
+<!-- My Tasks Section -->
+<div class="stats-grid">
+    <div class="stat-card" style="border-left: 3px solid var(--accent);">
+        <div class="stat-icon" style="background:var(--accent-light); color:var(--accent);">
+            <i class="fas fa-user-check"></i>
+        </div>
+        <div class="stat-info">
+            <div class="stat-value"><?= $stats['my_tasks'] ?></div>
+            <div class="stat-label">My Tasks</div>
+            <div class="stat-change up"><i class="fas fa-arrow-up"></i> <?= $myCompletionRate ?>% complete</div>
+        </div>
+    </div>
+    <div class="stat-card" style="border-left: 3px solid var(--info);">
+        <div class="stat-icon" style="background:var(--info-light); color:var(--info);">
+            <i class="fas fa-spinner"></i>
+        </div>
+        <div class="stat-info">
+            <div class="stat-value"><?= $stats['my_in_progress'] ?></div>
+            <div class="stat-label">In Progress</div>
+            <div class="stat-change"><i class="fas fa-circle" style="font-size:8px;"></i> Working on</div>
+        </div>
+    </div>
+    <div class="stat-card" style="border-left: 3px solid var(--warning);">
+        <div class="stat-icon" style="background:var(--warning-light); color:var(--warning);">
+            <i class="fas fa-list-check"></i>
+        </div>
+        <div class="stat-info">
+            <div class="stat-value"><?= $stats['my_todo'] ?></div>
+            <div class="stat-label">To Do</div>
+            <div class="stat-change"><i class="fas fa-clock"></i> Pending</div>
+        </div>
+    </div>
+    <div class="stat-card" style="border-left: 3px solid var(--danger);">
+        <div class="stat-icon" style="background:var(--danger-light); color:var(--danger);">
+            <i class="fas fa-exclamation-circle"></i>
+        </div>
+        <div class="stat-info">
+            <div class="stat-value"><?= $stats['my_overdue'] ?></div>
+            <div class="stat-label">My Overdue</div>
+            <div class="stat-change <?= $stats['my_overdue'] > 0 ? 'down' : '' ?>">
+                <i class="fas fa-<?= $stats['my_overdue'] > 0 ? 'arrow-down' : 'check' ?>"></i>
+                <?= $stats['my_overdue'] > 0 ? 'Past due' : 'All on track' ?>
+            </div>
+        </div>
+    </div>
+</div>
+
 <div class="charts-grid">
     <div class="card">
         <div class="card-header">
@@ -101,19 +199,53 @@ $topProjects = $pdo->query("SELECT p.*,
     </div>
 </div>
 
+<!-- My Team Section -->
+<div class="card" style="margin-bottom:28px;">
+    <div class="card-header">
+        <span class="card-title">My Team</span>
+        <a href="team.php" class="btn btn-outline btn-sm">View All</a>
+    </div>
+    <?php if (empty($myTeam)): ?>
+        <div class="empty-state" style="padding:30px;">
+            <p>No team members on your projects yet</p>
+        </div>
+    <?php else: ?>
+        <div style="display:flex; flex-wrap:wrap; gap:16px; padding:20px;">
+            <?php foreach ($myTeam as $member): ?>
+            <div style="display:flex; align-items:center; gap:12px; padding:10px 16px; background:var(--bg-input); border-radius:var(--radius-sm); min-width:220px;">
+                <div style="width:40px; height:40px; border-radius:50%; background:<?= sanitize($member['avatar_color']) ?>; color:white; display:flex; align-items:center; justify-content:center; font-weight:600; font-size:14px; flex-shrink:0;">
+                    <?= strtoupper(substr($member['name'], 0, 2)) ?>
+                </div>
+                <div style="min-width:0;">
+                    <div style="font-weight:600; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                        <?= sanitize($member['name']) ?>
+                    </div>
+                    <div style="font-size:12px; color:var(--text-muted);">
+                        <?= sanitize($member['role_title'] ?: 'Member') ?>
+                        <?php if ($member['active_tasks'] > 0): ?>
+                            &middot; <span style="color:var(--accent);"><?= $member['active_tasks'] ?> active tasks</span>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </div>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
+</div>
+
 <div class="d-flex gap-2" style="margin-bottom:28px; flex-wrap:wrap;">
     <div class="card" style="flex:2; min-width:400px;">
         <div class="card-header">
-            <span class="card-title">Active Projects Progress</span>
+            <span class="card-title">My Projects</span>
             <a href="projects.php" class="btn btn-outline btn-sm">View All</a>
         </div>
-        <?php if (empty($topProjects)): ?>
+        <?php if (empty($myProjects)): ?>
             <div class="empty-state" style="padding:30px;">
-                <p>No active projects</p>
+                <p>No projects assigned to you yet</p>
             </div>
         <?php else: ?>
-            <?php foreach ($topProjects as $p): 
-                $pct = $p['total_tasks'] > 0 ? round(($p['done_tasks'] / $p['total_tasks']) * 100) : 0;
+            <?php foreach ($myProjects as $p): 
+                $pct = $p['my_tasks'] > 0 ? round(($p['my_done'] / $p['my_tasks']) * 100) : 0;
             ?>
             <a href="project_view.php?id=<?= $p['id'] ?>" style="display:block; text-decoration:none; color:inherit; padding:14px 0; border-bottom:1px solid var(--border);">
                 <div class="d-flex align-center" style="justify-content:space-between; margin-bottom:8px;">
@@ -121,7 +253,7 @@ $topProjects = $pdo->query("SELECT p.*,
                         <span style="font-weight:600; font-size:14px;"><?= sanitize($p['name']) ?></span>
                         <span class="badge badge-<?= $p['priority'] ?>" style="margin-left:8px;"><?= ucfirst($p['priority']) ?></span>
                     </div>
-                    <span style="font-size:13px; color:var(--text-muted);"><?= $p['done_tasks'] ?>/<?= $p['total_tasks'] ?> tasks</span>
+                    <span style="font-size:13px; color:var(--text-muted);"><?= $p['my_done'] ?>/<?= $p['my_tasks'] ?> my tasks</span>
                 </div>
                 <div class="progress-bar">
                     <div class="progress-fill <?= $pct == 100 ? 'success' : ($pct > 50 ? '' : 'warning') ?>" style="width:<?= $pct ?>%"></div>
@@ -158,7 +290,7 @@ $topProjects = $pdo->query("SELECT p.*,
 
 <div class="card">
     <div class="card-header">
-        <span class="card-title">Upcoming Tasks</span>
+        <span class="card-title">My Upcoming Tasks</span>
         <a href="tasks.php" class="btn btn-outline btn-sm">View All</a>
     </div>
     <div class="table-wrapper">

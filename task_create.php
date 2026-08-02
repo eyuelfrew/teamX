@@ -35,6 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $member = $stmtMember->fetch();
                 if ($member && $member['user_id']) {
                     createNotification($member['user_id'], 'New Task Assigned', "You have been assigned to task: $title", 'task', $id, $_SESSION['user_id'], 'notify_task_assigned');
+                    sendTaskAssignmentEmail($member['user_id'], $title, $project['name'], $currentUser['name']);
                 }
             } catch (Exception $e) { /* notification failed, continue */ }
         }

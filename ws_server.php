@@ -6,7 +6,6 @@
  * 
  * Features:
  * - Real-time notifications
- * - Team chat (general channel + direct messages)
  * - User presence (online/away/offline)
  * - Automatic heartbeat/ping-pong
  */
@@ -165,46 +164,6 @@ function broadcastPresence() {
     broadcast(json_encode(['type' => 'presence_list', 'users' => $onlineUsers]));
 }
 
-function handleChatMessage($data, $senderId, $senderName) {
-    global $pdo, $clients;
-    
-    $channel = $data['channel'] ?? 'general';
-    $message = htmlspecialchars(trim($data['message'] ?? ''), ENT_QUOTES, 'UTF-8');
-    $receiverId = $data['receiver_id'] ?? null;
-    
-    if (empty($message)) return;
-    
-    // Store in database
-    $stmt = $pdo->prepare("INSERT INTO chat_messages (sender_id, receiver_id, channel, message) VALUES (?, ?, ?, ?)");
-    $stmt->execute([$senderId, $receiverId, $channel, $message]);
-    $msgId = $pdo->lastInsertId();
-    
-    $chatMsg = json_encode([
-        'type' => 'chat_message',
-        'id' => (int)$msgId,
-        'sender_id' => (int)$senderId,
-        'sender_name' => $senderName,
-        'channel' => $channel,
-        'message' => $message,
-        'receiver_id' => $receiverId ? (int)$receiverId : null,
-        'created_at' => date('Y-m-d H:i:s'),
-    ]);
-    
-    if ($receiverId) {
-        // Direct message
-        sendToUser($receiverId, $chatMsg);
-        // Also send back to sender
-        foreach ($clients as $client) {
-            if (isset($client['user_id']) && $client['user_id'] == $senderId) {
-                @fwrite($client['socket'], encodeMessage($chatMsg));
-            }
-        }
-    } else {
-        // Channel message
-        broadcast($chatMsg);
-    }
-}
-
 function handleNotification($data, $pdo) {
     global $clients;
     
@@ -347,26 +306,8 @@ while (true) {
                     }
                     break;
                     
-                case 'chat':
-                    if ($client['user_id']) {
-                        handleChatMessage($message, $client['user_id'], $client['user_name']);
-                    }
-                    break;
-                    
                 case 'notification_send':
                     handleNotification($message, $pdo);
-                    break;
-                    
-                case 'typing':
-                    if ($client['user_id']) {
-                        $typingMsg = json_encode([
-                            'type' => 'typing',
-                            'user_id' => (int)$client['user_id'],
-                            'user_name' => $client['user_name'],
-                            'channel' => $message['channel'] ?? 'general',
-                        ]);
-                        broadcast($typingMsg, $id);
-                    }
                     break;
                     
                 case 'mark_notification_read':

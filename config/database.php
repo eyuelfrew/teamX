@@ -24,8 +24,9 @@ if (file_exists($configFile)) {
     require $configFile;
 }
 
+// Use 127.0.0.1 instead of localhost to force TCP connection (avoids socket path issues with XAMPP/LAMPP)
 if (!defined('DB_HOST')) {
-    define('DB_HOST', getDbConfigValue('DB_HOST', 'DB_HOST', 'localhost'));
+    define('DB_HOST', getDbConfigValue('DB_HOST', 'DB_HOST', '127.0.0.1'));
 }
 
 if (!defined('DB_NAME')) {
@@ -100,6 +101,7 @@ try {
         status ENUM('todo','in_progress','review','done') DEFAULT 'todo',
         priority ENUM('low','medium','high','critical') DEFAULT 'medium',
         due_date DATE,
+        story_points INT DEFAULT 0,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE,
         FOREIGN KEY (assigned_to) REFERENCES members(id) ON DELETE SET NULL
@@ -132,19 +134,6 @@ try {
         FOREIGN KEY (from_user_id) REFERENCES users(id) ON DELETE SET NULL
     )");
 
-    // Chat messages table
-    $pdo->exec("CREATE TABLE IF NOT EXISTS chat_messages (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        sender_id INT NOT NULL,
-        receiver_id INT,
-        channel VARCHAR(100) DEFAULT 'general',
-        message TEXT NOT NULL,
-        is_read TINYINT(1) DEFAULT 0,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE CASCADE,
-        FOREIGN KEY (receiver_id) REFERENCES users(id) ON DELETE SET NULL
-    )");
-
     // Online presence table
     $pdo->exec("CREATE TABLE IF NOT EXISTS user_presence (
         id INT AUTO_INCREMENT PRIMARY KEY,
@@ -164,13 +153,15 @@ try {
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
     )");
 
+    // Add completed_at column to tasks if missing (safe to run multiple times)
+    try {
+        $pdo->exec("ALTER TABLE tasks ADD COLUMN completed_at TIMESTAMP NULL AFTER due_date");
+    } catch (PDOException $e) { /* column already exists */ }
+
     // Add performance indexes (safe to run multiple times)
     $indexes = [
         "CREATE INDEX idx_notifications_user_read ON notifications (user_id, is_read, created_at)",
-        "CREATE INDEX idx_chat_messages_channel ON chat_messages (channel, created_at)",
-        "CREATE INDEX idx_chat_messages_sender ON chat_messages (sender_id, created_at)",
-        "CREATE INDEX idx_chat_messages_receiver ON chat_messages (receiver_id, is_read)",
-        "CREATE INDEX idx_chat_messages_dm ON chat_messages (sender_id, receiver_id, created_at)",
+
         "CREATE INDEX idx_activity_log_entity ON activity_log (entity_type, entity_id)",
         "CREATE INDEX idx_activity_log_user ON activity_log (user_id, created_at)",
         "CREATE INDEX idx_tasks_assigned ON tasks (assigned_to, status)",
@@ -180,6 +171,75 @@ try {
         try { $pdo->exec($idx); } catch (PDOException $e) { /* index already exists */ }
     }
 
+    // Sprints table
+    $pdo->exec("CREATE TABLE IF NOT EXISTS sprints (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        project_id INT NOT NULL,
+        name VARCHAR(200) NOT NULL,
+        goal TEXT,
+        start_date DATE,
+        end_date DATE,
+        status ENUM('planning','active','completed') DEFAULT 'planning',
+        created_by INT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE,
+        FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+    )");
+
+    // Labels table
+    $pdo->exec("CREATE TABLE IF NOT EXISTS labels (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        name VARCHAR(100) NOT NULL,
+        color VARCHAR(7) DEFAULT '#6c5ce7',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )");
+
+    // Task-Label junction table
+    $pdo->exec("CREATE TABLE IF NOT EXISTS task_labels (
+        task_id INT NOT NULL,
+        label_id INT NOT NULL,
+        PRIMARY KEY (task_id, label_id),
+        FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE,
+        FOREIGN KEY (label_id) REFERENCES labels(id) ON DELETE CASCADE
+    )");
+
+    // Sprint-Task junction table
+    $pdo->exec("CREATE TABLE IF NOT EXISTS sprint_tasks (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        sprint_id INT NOT NULL,
+        task_id INT NOT NULL,
+        position INT DEFAULT 0,
+        added_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE KEY unique_sprint_task (sprint_id, task_id),
+        FOREIGN KEY (sprint_id) REFERENCES sprints(id) ON DELETE CASCADE,
+        FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE
+    )");
+
+    // Task dependencies table
+    $pdo->exec("CREATE TABLE IF NOT EXISTS task_dependencies (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        task_id INT NOT NULL,
+        depends_on_id INT NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE KEY unique_dependency (task_id, depends_on_id),
+        FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE,
+        FOREIGN KEY (depends_on_id) REFERENCES tasks(id) ON DELETE CASCADE
+    )");
+
+    // Task attachments table
+    $pdo->exec("CREATE TABLE IF NOT EXISTS task_attachments (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        task_id INT NOT NULL,
+        user_id INT NOT NULL,
+        original_name VARCHAR(255) NOT NULL,
+        stored_name VARCHAR(255) NOT NULL,
+        file_size INT NOT NULL DEFAULT 0,
+        mime_type VARCHAR(100) NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE,
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    )");
+
     // User notification preferences table
     $pdo->exec("CREATE TABLE IF NOT EXISTS notification_preferences (
         id INT AUTO_INCREMENT PRIMARY KEY,
@@ -188,8 +248,12 @@ try {
         notify_task_completed TINYINT(1) DEFAULT 1,
         notify_project_created TINYINT(1) DEFAULT 1,
         notify_project_updated TINYINT(1) DEFAULT 1,
-        notify_chat_message TINYINT(1) DEFAULT 1,
+
         notify_member_joined TINYINT(1) DEFAULT 1,
+        email_task_assigned TINYINT(1) DEFAULT 1,
+        email_task_completed TINYINT(1) DEFAULT 1,
+        email_project_created TINYINT(1) DEFAULT 1,
+        email_project_updated TINYINT(1) DEFAULT 1,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
         FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
@@ -205,12 +269,21 @@ try {
             ['timezone', 'UTC', 'text', 'general'],
             ['date_format', 'M j, Y', 'text', 'general'],
             ['enable_notifications', '1', 'boolean', 'features'],
-            ['enable_chat', '1', 'boolean', 'features'],
+
             ['enable_presence', '1', 'boolean', 'features'],
             ['ws_host', 'localhost', 'text', 'websocket'],
             ['ws_port', '8080', 'number', 'websocket'],
             ['theme_color', '#6c5ce7', 'text', 'appearance'],
             ['sidebar_collapsed', '0', 'boolean', 'appearance'],
+            ['email_notifications', '1', 'boolean', 'email'],
+            ['email_mailer', 'mail', 'text', 'email'],
+            ['email_from', '', 'text', 'email'],
+            ['email_from_name', 'ProjectTracker', 'text', 'email'],
+            ['smtp_host', 'smtp.gmail.com', 'text', 'email'],
+            ['smtp_port', '587', 'number', 'email'],
+            ['smtp_username', '', 'text', 'email'],
+            ['smtp_password', '', 'text', 'email'],
+            ['smtp_encryption', 'tls', 'text', 'email'],
         ];
         $stmt = $pdo->prepare("INSERT INTO app_settings (setting_key, setting_value, setting_type, category) VALUES (?, ?, ?, ?)");
         foreach ($defaultSettings as $s) {

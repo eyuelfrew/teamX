@@ -28,8 +28,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'notify_task_completed' => isset($_POST['notify_task_completed']),
             'notify_project_created' => isset($_POST['notify_project_created']),
             'notify_project_updated' => isset($_POST['notify_project_updated']),
-            'notify_chat_message' => isset($_POST['notify_chat_message']),
+
             'notify_member_joined' => isset($_POST['notify_member_joined']),
+            'email_task_assigned' => isset($_POST['email_task_assigned']),
+            'email_task_completed' => isset($_POST['email_task_completed']),
+            'email_project_created' => isset($_POST['email_project_created']),
+            'email_project_updated' => isset($_POST['email_project_updated']),
         ];
         
         setNotificationPreferences($userId, $preferences);
@@ -115,15 +119,7 @@ $prefs = $stmt->fetch();
             <i class="fas fa-users"></i> Team Notifications
         </h3>
         
-        <div class="form-group">
-            <label class="checkbox-label" style="display:flex; align-items:center; gap:12px; padding:14px; background:var(--bg-input); border-radius:var(--radius-sm); border:1px solid var(--border); cursor:pointer;">
-                <input type="checkbox" name="notify_chat_message" value="1" <?= ($prefs['notify_chat_message'] ?? 1) ? 'checked' : '' ?> style="width:18px; height:18px;">
-                <div>
-                    <div style="font-weight:500; color:var(--text-primary);">Chat Messages</div>
-                    <div style="font-size:12px; color:var(--text-muted);">When you receive a direct message</div>
-                </div>
-            </label>
-        </div>
+
         
         <div class="form-group">
             <label class="checkbox-label" style="display:flex; align-items:center; gap:12px; padding:14px; background:var(--bg-input); border-radius:var(--radius-sm); border:1px solid var(--border); cursor:pointer;">
@@ -131,6 +127,50 @@ $prefs = $stmt->fetch();
                 <div>
                     <div style="font-weight:500; color:var(--text-primary);">Member Joined</div>
                     <div style="font-size:12px; color:var(--text-muted);">When a new team member joins</div>
+                </div>
+            </label>
+        </div>
+
+        <h3 style="font-size:14px; font-weight:600; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.5px; margin:24px 0 16px;">
+            <i class="fas fa-envelope"></i> Email Notifications
+        </h3>
+        
+        <div class="form-group">
+            <label class="checkbox-label" style="display:flex; align-items:center; gap:12px; padding:14px; background:var(--bg-input); border-radius:var(--radius-sm); border:1px solid var(--border); cursor:pointer;">
+                <input type="checkbox" name="email_task_assigned" value="1" <?= ($prefs['email_task_assigned'] ?? 1) ? 'checked' : '' ?> style="width:18px; height:18px;">
+                <div>
+                    <div style="font-weight:500; color:var(--text-primary);">Email: Task Assigned</div>
+                    <div style="font-size:12px; color:var(--text-muted);">Receive an email when a task is assigned to you</div>
+                </div>
+            </label>
+        </div>
+        
+        <div class="form-group">
+            <label class="checkbox-label" style="display:flex; align-items:center; gap:12px; padding:14px; background:var(--bg-input); border-radius:var(--radius-sm); border:1px solid var(--border); cursor:pointer;">
+                <input type="checkbox" name="email_task_completed" value="1" <?= ($prefs['email_task_completed'] ?? 1) ? 'checked' : '' ?> style="width:18px; height:18px;">
+                <div>
+                    <div style="font-weight:500; color:var(--text-primary);">Email: Task Completed</div>
+                    <div style="font-size:12px; color:var(--text-muted);">Receive an email when a task you created is completed</div>
+                </div>
+            </label>
+        </div>
+        
+        <div class="form-group">
+            <label class="checkbox-label" style="display:flex; align-items:center; gap:12px; padding:14px; background:var(--bg-input); border-radius:var(--radius-sm); border:1px solid var(--border); cursor:pointer;">
+                <input type="checkbox" name="email_project_created" value="1" <?= ($prefs['email_project_created'] ?? 1) ? 'checked' : '' ?> style="width:18px; height:18px;">
+                <div>
+                    <div style="font-weight:500; color:var(--text-primary);">Email: Project Created</div>
+                    <div style="font-size:12px; color:var(--text-muted);">Receive an email when a new project is created</div>
+                </div>
+            </label>
+        </div>
+        
+        <div class="form-group">
+            <label class="checkbox-label" style="display:flex; align-items:center; gap:12px; padding:14px; background:var(--bg-input); border-radius:var(--radius-sm); border:1px solid var(--border); cursor:pointer;">
+                <input type="checkbox" name="email_project_updated" value="1" <?= ($prefs['email_project_updated'] ?? 1) ? 'checked' : '' ?> style="width:18px; height:18px;">
+                <div>
+                    <div style="font-weight:500; color:var(--text-primary);">Email: Project Updated</div>
+                    <div style="font-size:12px; color:var(--text-muted);">Receive an email when a project status changes</div>
                 </div>
             </label>
         </div>

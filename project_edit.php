@@ -26,11 +26,52 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $start_date = $_POST['start_date'] ?: null;
     $end_date = $_POST['end_date'] ?: null;
     $budget = floatval($_POST['budget']);
+    
+    // Track old status for notification
+    $old_status = $project['status'];
+    $status_changed = ($old_status !== $status);
 
     if ($name) {
         $stmt = $pdo->prepare("UPDATE projects SET name=?, description=?, status=?, priority=?, start_date=?, end_date=?, budget=? WHERE id=?");
         $stmt->execute([$name, $description, $status, $priority, $start_date, $end_date, $budget, $id]);
         logActivity('updated', 'project', $id, "Updated project $name");
+        
+        // Notify team members when project status changes (not on other field edits)
+        if ($status_changed) {
+            $stmt = $pdo->prepare("SELECT DISTINCT m.user_id FROM members m INNER JOIN tasks t ON t.assigned_to = m.id WHERE t.project_id = ? AND m.user_id IS NOT NULL");
+            $stmt->execute([$id]);
+            $assignees = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+                
+                // Also include project creator if not the current user
+                if ($project['created_by'] && $project['created_by'] != $_SESSION['user_id']) {
+                    $assignees[] = (int)$project['created_by'];
+                }
+                
+                // Cast all to int for proper deduplication
+                $assignees = array_unique(array_map('intval', $assignees));
+                
+                $statusLabels = [
+                    'planning' => 'Planning',
+                    'active' => 'Active',
+                    'on_hold' => 'On Hold',
+                    'completed' => 'Completed'
+                ];
+                $newStatusLabel = $statusLabels[$status] ?? $status;
+                
+            foreach ($assignees as $userId) {
+                createNotification(
+                    $userId,
+                    'Project Status Updated',
+                    "Project '$name' status changed to $newStatusLabel",
+                    'project',
+                    $id,
+                    $_SESSION['user_id'],
+                    'notify_project_updated'
+                );
+                sendProjectStatusEmail($userId, $name, $status, $currentUser['name']);
+            }
+        }
+        
         setFlash('success', 'Project updated successfully!');
         header('Location: projects.php');
         exit;
