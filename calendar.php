@@ -64,8 +64,7 @@ $userMemberId = $userMember ? $userMember['id'] : 0;
     </div>
 </div>
 
-<link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.9/index.global.min.css" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.9/index.global.min.js"></script>
+<script src="assets/vendor/fullcalendar/fullcalendar.global.min.js"></script>
 
 <script>
 let calendar;

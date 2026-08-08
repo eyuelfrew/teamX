@@ -21,12 +21,7 @@ $configFile = __DIR__ . '/config/installed.php';
 if (!file_exists($configFile)) {
     die("Application not installed.\n");
 }
-require $configFile;
 require_once __DIR__ . '/config/database.php';
-
-if (!isInstalled()) {
-    die("Application not installed.\n");
-}
 
 echo "ProjectTracker Cleanup - " . date('Y-m-d H:i:s') . "\n";
 echo str_repeat('=', 40) . "\n\n";
@@ -44,11 +39,20 @@ try {
     $deleted = $stmt->rowCount();
     echo "[$deleted] Old unread notifications (90+ days) deleted\n";
 
-    // 3. Delete chat messages older than 90 days
-    $stmt = $pdo->prepare("DELETE FROM chat_messages WHERE created_at < DATE_SUB(NOW(), INTERVAL 90 DAY)");
-    $stmt->execute();
-    $deleted = $stmt->rowCount();
-    echo "[$deleted] Chat messages older than 90 days deleted\n";
+    // 3. Delete chat messages older than 90 days (table may not exist on old installs)
+    try {
+        $chatTable = $pdo->query("SHOW TABLES LIKE 'chat_messages'")->fetch();
+        if ($chatTable) {
+            $stmt = $pdo->prepare("DELETE FROM chat_messages WHERE created_at < DATE_SUB(NOW(), INTERVAL 90 DAY)");
+            $stmt->execute();
+            $deleted = $stmt->rowCount();
+            echo "[$deleted] Chat messages older than 90 days deleted\n";
+        } else {
+            echo "[0] Chat messages table not found, skipping\n";
+        }
+    } catch (PDOException $e) {
+        echo "[0] Chat messages table not found, skipping\n";
+    }
 
     // 4. Mark users as offline if not seen in 5 minutes
     $stmt = $pdo->prepare("UPDATE user_presence SET status = 'offline' WHERE status != 'offline' AND last_seen < DATE_SUB(NOW(), INTERVAL 5 MINUTE)");

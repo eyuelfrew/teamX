@@ -227,7 +227,6 @@ $expenseByCategory = $expenseByCategory->fetchAll();
     <?php endif; ?>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
 // Income vs Expenses Chart
 const monthlyData = <?= json_encode($monthlyData) ?>;

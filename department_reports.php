@@ -329,7 +329,6 @@ $avgCompletion = $totalTasks > 0 ? round(($totalCompleted / $totalTasks) * 100) 
     <?php endforeach; ?>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const deptNames = <?= json_encode(array_column($departments, 'name')) ?>;

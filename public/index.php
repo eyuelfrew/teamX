@@ -9,16 +9,22 @@
 define('APP_PATH', __DIR__ . '/../');
 define('PUBLIC_PATH', __DIR__);
 
-// Error reporting
-error_reporting(E_ALL);
-ini_set('display_errors', 1);
-
 // Load autoloader (handles session start via includes/helpers.php)
 require_once APP_PATH . 'vendor/autoload.php';
 
 // Load legacy config for backward compatibility
+// (config/database.php also configures production-safe error reporting)
 require_once APP_PATH . 'config/database.php';
 require_once APP_PATH . 'includes/auth.php';
+
+// Error reporting is configured in config/database.php (APP_DEBUG aware).
+if (!defined('APP_DEBUG')) {
+    define('APP_DEBUG', false);
+}
+if (!APP_DEBUG) {
+    error_reporting(E_ALL & ~E_DEPRECATED & ~E_NOTICE);
+    ini_set('display_errors', '0');
+}
 
 // Initialize the application
 use App\Core\App;

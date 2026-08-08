@@ -92,71 +92,78 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= $pageTitle ?> - ProjectTracker</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="assets/css/inter.css">
+    <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="assets/css/auth.css">
 </head>
-<body class="login-body">
-    <div class="login-page">
-        <div class="login-card">
-            <div class="login-logo">
-                <div class="logo-icon"><i class="fas fa-cube"></i></div>
-                <h1>ProjectTracker</h1>
+<body>
+    <div class="auth-page">
+        <div class="auth-bg">
+            <div class="orb orb-1"></div>
+            <div class="orb orb-2"></div>
+            <div class="orb orb-3"></div>
+            <div class="auth-grid"></div>
+        </div>
+
+        <div class="auth-card">
+            <div class="auth-brand">
+                <div class="auth-logo"><i class="fas fa-cube"></i></div>
+                <span class="auth-brand-name">ProjectTracker</span>
             </div>
-            
+
             <?php if ($error): ?>
-            <div class="login-error">
-                <i class="fas fa-exclamation-circle"></i> <?= $error ?>
+            <div class="auth-alert error">
+                <i class="fas fa-exclamation-circle"></i>
+                <span><?= $error ?></span>
             </div>
             <?php endif; ?>
-            
+
             <?php if ($success): ?>
-            <div style="padding:12px 16px; background:rgba(0,184,148,0.1); border:1px solid rgba(0,184,148,0.3); border-radius:8px; margin-bottom:16px; color:#00b894;">
-                <i class="fas fa-check-circle"></i> <?= $success ?>
+            <div class="auth-alert success">
+                <i class="fas fa-check-circle"></i>
+                <span><?= $success ?></span>
             </div>
             <?php endif; ?>
-            
+
             <?php if (!$showResetForm && empty($success)): ?>
             <!-- Request Reset Form -->
-            <h2 style="font-size:18px; font-weight:600; margin-bottom:8px;">Forgot Password?</h2>
-            <p style="font-size:13px; color:var(--text-muted); margin-bottom:20px;">Enter your email and we'll send you a reset link.</p>
-            
+            <h2 class="auth-title">Forgot your password?</h2>
+            <p class="auth-subtitle">Enter your email and we'll send you a reset link.</p>
+
             <form method="POST">
                 <input type="hidden" name="action" value="request_reset">
-                <div class="form-group">
-                    <input type="email" name="email" class="form-control" placeholder="Enter your email" required value="<?= sanitize($email) ?>">
+                <div class="auth-field">
+                    <input type="email" name="email" class="form-control" placeholder="Enter your email" required value="<?= sanitize($email) ?>" autofocus>
                 </div>
-                <button type="submit" class="btn btn-primary" style="width:100%; margin-bottom:16px;">
+                <button type="submit" class="auth-submit">
                     <i class="fas fa-paper-plane"></i> Send Reset Link
                 </button>
             </form>
             <?php elseif ($showResetForm): ?>
             <!-- Reset Password Form -->
-            <h2 style="font-size:18px; font-weight:600; margin-bottom:8px;">Reset Password</h2>
-            <p style="font-size:13px; color:var(--text-muted); margin-bottom:20px;">Enter your new password below.</p>
-            
+            <h2 class="auth-title">Reset Password</h2>
+            <p class="auth-subtitle">Enter your new password below.</p>
+
             <form method="POST">
                 <input type="hidden" name="action" value="reset_password">
                 <input type="hidden" name="email" value="<?= sanitize($email) ?>">
                 <input type="hidden" name="token" value="<?= sanitize($token) ?>">
-                
-                <div class="form-group">
-                    <input type="password" name="new_password" class="form-control" placeholder="New password (min 6 characters)" required minlength="6">
+
+                <div class="auth-field">
+                    <input type="password" name="new_password" class="form-control" placeholder="New password (min 6 characters)" required minlength="6" autofocus>
                 </div>
-                <div class="form-group">
+                <div class="auth-field">
                     <input type="password" name="confirm_password" class="form-control" placeholder="Confirm new password" required minlength="6">
                 </div>
-                <button type="submit" class="btn btn-primary" style="width:100%; margin-bottom:16px;">
+                <button type="submit" class="auth-submit">
                     <i class="fas fa-key"></i> Reset Password
                 </button>
             </form>
             <?php endif; ?>
-            
-            <div style="text-align:center;">
-                <a href="index.php" style="color:var(--text-muted); text-decoration:none; font-size:13px;">
-                    <i class="fas fa-arrow-left"></i> Back to Login
-                </a>
+
+            <div class="auth-footer">
+                <a href="index.php"><i class="fas fa-arrow-left"></i> Back to Login</a>
             </div>
         </div>
     </div>

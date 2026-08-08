@@ -1,0 +1,52 @@
+# ProjectTracker root hardening
+# Apache 2.4 syntax. For Apache 2.2/Nginx see docs/LAUNCH_CHECKLIST.md.
+
+# No directory listing anywhere
+Options -Indexes
+
+# Block access to sensitive directories and files
+RedirectMatch 403 ^/config/.*$
+RedirectMatch 403 ^/install/.*$
+RedirectMatch 403 ^/deploy/.*$
+RedirectMatch 403 ^/(\.env|\.git|composer\.json|composer\.lock|composer\.phar|composer-temp\.phar|README\.md|SECURITY\.md|docs/.*)$
+
+# Block access to database backups
+<FilesMatch "\.sql$">
+    Require all denied
+</FilesMatch>
+RedirectMatch 403 ^/uploads/backups/.*$
+
+# Block access to backup/log files
+<FilesMatch "\.(log|bak|old|save)$">
+    Require all denied
+</FilesMatch>
+
+# Prevent PHP execution inside uploads (defense in depth)
+<DirectoryMatch "^/.*/uploads/">
+    <FilesMatch "\.(php|phtml|php[0-9]|phar)$">
+        Require all denied
+    </FilesMatch>
+</DirectoryMatch>
+
+# Basic protection headers
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+    Header set X-Frame-Options "SAMEORIGIN"
+    Header set Referrer-Policy "strict-origin-when-cross-origin"
+    Header set X-XSS-Protection "1; mode=block"
+</IfModule>
+
+# Compress common types
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json image/svg+xml font/woff2
+</IfModule>
+
+# Cache static assets
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType text/css "access plus 1 month"
+    ExpiresByType application/javascript "access plus 1 month"
+    ExpiresByType image/png "access plus 1 month"
+    ExpiresByType image/svg+xml "access plus 1 month"
+    ExpiresByType font/woff2 "access plus 1 year"
+</IfModule>

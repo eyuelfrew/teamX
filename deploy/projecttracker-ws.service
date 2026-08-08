@@ -1,0 +1,33 @@
+# ProjectTracker WebSocket Server - systemd unit
+#
+# Install (adjust paths/User to match your server):
+#   sudo cp deploy/projecttracker-ws.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now projecttracker-ws
+#
+# Logs:
+#   journalctl -u projecttracker-ws -f
+#
+# Requires the PHP sockets extension:  php -m | grep sockets
+
+[Unit]
+Description=ProjectTracker WebSocket Server (notifications + presence)
+After=network.target mysql.service mariadb.service
+Wants=network.target
+
+[Service]
+Type=simple
+# Change the path to your installation directory and User to the web server user
+WorkingDirectory=/path/to/projecttracker
+ExecStart=/usr/bin/php /path/to/projecttracker/ws_server.php
+Restart=always
+RestartSec=5
+User=www-data
+Environment=APP_ENV=production
+
+# Optional hardening
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

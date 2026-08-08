@@ -34,10 +34,19 @@ try {
     $stmt->execute();
     $results['notifications_unread'] = $stmt->rowCount();
 
-    // Delete chat messages older than 90 days
-    $stmt = $pdo->prepare("DELETE FROM chat_messages WHERE created_at < DATE_SUB(NOW(), INTERVAL 90 DAY)");
-    $stmt->execute();
-    $results['chat_messages'] = $stmt->rowCount();
+    // Delete chat messages older than 90 days (table may not exist on old installs)
+    try {
+        $chatTable = $pdo->query("SHOW TABLES LIKE 'chat_messages'")->fetch();
+        if ($chatTable) {
+            $stmt = $pdo->prepare("DELETE FROM chat_messages WHERE created_at < DATE_SUB(NOW(), INTERVAL 90 DAY)");
+            $stmt->execute();
+            $results['chat_messages'] = $stmt->rowCount();
+        } else {
+            $results['chat_messages'] = 0;
+        }
+    } catch (PDOException $e) {
+        $results['chat_messages'] = 0;
+    }
 
     // Mark stale presence entries as offline
     $stmt = $pdo->prepare("UPDATE user_presence SET status = 'offline' WHERE status != 'offline' AND last_seen < DATE_SUB(NOW(), INTERVAL 5 MINUTE)");

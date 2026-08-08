@@ -1,6 +1,7 @@
 <?php
 // Settings helper functions
 
+if (!function_exists('getSetting')) {
 function getSetting($key, $default = '') {
     global $pdo;
     try {
@@ -11,6 +12,7 @@ function getSetting($key, $default = '') {
     } catch (PDOException $e) {
         return $default;
     }
+}
 }
 
 function getSettingsByCategory($category) {

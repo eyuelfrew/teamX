@@ -64,6 +64,26 @@ document.addEventListener('DOMContentLoaded', function() {
     };
     animateCounters();
 
+    // Scroll reveal with stagger for grid cards
+    const revealTargets = document.querySelectorAll('.stat-card, .project-card, .member-card');
+    if ('IntersectionObserver' in window) {
+        revealTargets.forEach((el, i) => {
+            el.classList.add('reveal');
+            el.style.transitionDelay = (i % 6) * 70 + 'ms';
+        });
+        const revealObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                    revealObserver.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+        revealTargets.forEach(el => revealObserver.observe(el));
+    } else {
+        revealTargets.forEach(el => el.classList.add('visible'));
+    }
+
     document.querySelectorAll('[data-confirm]').forEach(el => {
         el.addEventListener('click', function(e) {
             if (!confirm(this.dataset.confirm || 'Are you sure?')) {

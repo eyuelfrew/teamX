@@ -65,7 +65,7 @@ try {
             file_put_contents($filepath, $backupContent);
             
             // Log backup creation
-            $logStmt = $pdo->prepare("INSERT INTO activity_logs (user_id, action, entity_type, description, created_at) VALUES (?, 'created', 'backup', ?, NOW())");
+            $logStmt = $pdo->prepare("INSERT INTO activity_log (user_id, action, entity_type, entity_id, details) VALUES (?, 'created', 'backup', NULL, ?)");
             $logStmt->execute([$_SESSION['user_id'], "Created $type backup: $filename"]);
             
             echo json_encode([

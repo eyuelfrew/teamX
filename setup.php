@@ -1,6 +1,12 @@
 <?php
 session_start();
 
+if (!defined('APP_DEBUG')) {
+    define('APP_DEBUG', getenv('APP_ENV') === 'development' || getenv('APP_ENV') === 'local' || in_array(strtolower(getenv('APP_DEBUG') ?: ''), ['1', 'true', 'yes', 'on'], true));
+}
+error_reporting(E_ALL);
+ini_set('display_errors', APP_DEBUG ? '1' : '0');
+
 if (file_exists(__DIR__ . '/config/installed.php')) {
     header('Location: index.php');
     exit;
@@ -87,8 +93,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                     file_put_contents(__DIR__ . '/config/installed.php', $configContent);
 
-                    // Now load database tables
+                    // Now load database connection + run migrations
                     require_once __DIR__ . '/config/database.php';
+
+                    // Build the full base schema (tables, indexes, seed data)
+                    require_once __DIR__ . '/install/schema.php';
+                    run_schema($pdo);
 
                     // Create admin user
                     $hash = password_hash($admin_password, PASSWORD_DEFAULT);
@@ -127,29 +137,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Setup - ProjectTracker</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        brand: '#6c5ce7'
-                    },
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif']
-                    }
-                }
-            }
-        };
-    </script>
+    <link rel="stylesheet" href="assets/css/inter.css">
+    <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
+    <script src="assets/vendor/tailwind/tailwind.min.js"></script>
     <link rel="stylesheet" href="assets/css/style.css">
     <link rel="stylesheet" href="assets/css/setup.css">
 </head>
-<body class="min-h-screen bg-slate-950 text-slate-100">
+<body>
     <div class="setup-page">
+        <div class="setup-bg">
+            <div class="orb orb-1"></div>
+            <div class="orb orb-2"></div>
+        </div>
+
         <div class="setup-container">
             <div class="setup-header">
                 <div class="logo">
@@ -255,7 +255,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <div class="success-icon">
                         <i class="fas fa-check-circle"></i>
                     </div>
-                    <h2 class="setup-title" style="text-align:center;">Installation Complete!</h2>
+                    <h2 class="setup-title" style="text-align:center; justify-content:center;">Installation Complete!</h2>
                     <p class="setup-desc" style="text-align:center;">ProjectTracker has been installed successfully. You can now log in with your admin credentials.</p>
                     <div class="form-actions" style="justify-content:center; border:none; padding-top:0;">
                         <a href="index.php" class="btn btn-primary btn-lg">

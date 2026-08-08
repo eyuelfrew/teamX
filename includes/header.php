@@ -11,25 +11,10 @@ $flash = getFlash();
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= $pageTitle ?? 'Project Tracker' ?> - ProjectTracker</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        brand: '#6c5ce7'
-                    },
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif']
-                    }
-                }
-            }
-        };
-    </script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="assets/css/inter.css">
+    <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
+    <script src="assets/vendor/tailwind/tailwind.min.js"></script>
+    <script src="assets/vendor/chartjs/chart.umd.min.js"></script>
     <?php 
     $wsHost = getSetting('ws_host', 'localhost');
     $wsPort = getSetting('ws_port', '8080');
@@ -40,16 +25,18 @@ $flash = getFlash();
     </script>
     <link rel="stylesheet" href="assets/css/style.css">
 </head>
-<body class="min-h-screen bg-slate-950 text-slate-100">
+<body>
+    <div class="app-bg"></div>
+    <div class="app-grid"></div>
     <?php if ($flash): ?>
-    <div class="flash-message flash-<?= $flash['type'] ?> rounded-xl border border-slate-700/70 bg-slate-900/90 shadow-lg" id="flashMessage">
+    <div class="flash-message flash-<?= $flash['type'] ?>" id="flashMessage">
         <i class="fas fa-<?= $flash['type'] === 'success' ? 'check-circle' : ($flash['type'] === 'error' ? 'exclamation-circle' : 'info-circle') ?>"></i>
         <?= $flash['message'] ?>
         <button onclick="this.parentElement.remove()" class="flash-close">&times;</button>
     </div>
     <?php endif; ?>
 
-    <aside class="sidebar bg-slate-900/95 text-slate-100" id="sidebar">
+    <aside class="sidebar" id="sidebar">
         <div class="sidebar-header">
             <div class="logo">
                 <div class="logo-icon"><i class="fas fa-cube"></i></div>
@@ -139,12 +126,12 @@ $flash = getFlash();
         </div>
     </aside>
 
-    <main class="main-content bg-slate-950/90" id="mainContent">
-        <header class="top-bar bg-slate-900/80 backdrop-blur">
+    <main class="main-content" id="mainContent">
+        <header class="top-bar">
             <button class="mobile-toggle" onclick="toggleSidebar()">
                 <i class="fas fa-bars"></i>
             </button>
-            <div class="search-bar border border-slate-700/70 bg-slate-800/70">
+            <div class="search-bar">
                 <i class="fas fa-search"></i>
                 <input type="text" placeholder="Search..." id="globalSearch">
             </div>

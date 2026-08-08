@@ -1,0 +1,61 @@
+<?php
+/**
+ * Schema Migrations
+ *
+ * Lightweight, versioned migrations. On every request config/database.php calls
+ * run_migrations(), which only executes migrations that have not been applied
+ * yet (tracked in the `schema_migrations` table). This is cheap (~1 query) and
+ * replaces the old pattern of running ~36 DDL statements on every request.
+ *
+ * To add a migration:
+ *   $migrations['2026_08_04_002_some_change'] = function($pdo) {
+ *       $pdo->exec("...");
+ *   };
+ *
+ * NEVER edit an already-applied migration. Always append a new one.
+ */
+
+function run_migrations($pdo) {
+    $pdo->exec("CREATE TABLE IF NOT EXISTS schema_migrations (
+        name VARCHAR(100) NOT NULL PRIMARY KEY,
+        applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB");
+
+    $applied = $pdo->query("SELECT name FROM schema_migrations")->fetchAll(PDO::FETCH_COLUMN);
+    $applied = array_flip($applied);
+
+    $migrations = [
+        '2026_08_04_001_create_login_attempts' => function ($pdo) {
+            $pdo->exec("CREATE TABLE IF NOT EXISTS login_attempts (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                ip_address VARCHAR(45) NOT NULL,
+                email VARCHAR(255) NOT NULL,
+                success TINYINT(1) NOT NULL DEFAULT 0,
+                attempted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                INDEX idx_login_attempts_ip (ip_address, attempted_at),
+                INDEX idx_login_attempts_email (email, attempted_at)
+            ) ENGINE=InnoDB");
+        },
+
+        '2026_08_04_002_create_chat_messages' => function ($pdo) {
+            $pdo->exec("CREATE TABLE IF NOT EXISTS chat_messages (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                user_id INT DEFAULT NULL,
+                message TEXT NOT NULL,
+                room VARCHAR(50) DEFAULT 'general',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                INDEX idx_chat_messages_room (room, created_at),
+                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+            ) ENGINE=InnoDB");
+        },
+    ];
+
+    $stmt = $pdo->prepare("INSERT INTO schema_migrations (name) VALUES (?)");
+    foreach ($migrations as $name => $up) {
+        if (isset($applied[$name])) {
+            continue;
+        }
+        $up($pdo);
+        $stmt->execute([$name]);
+    }
+}
