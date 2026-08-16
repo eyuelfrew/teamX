@@ -178,8 +178,16 @@ function getSetting($key, $default = '') {
  */
 function getNotificationPreference($userId, $prefKey) {
     global $pdo;
+    $allowedKeys = ['notify_project_created', 'notify_task_assigned', 'notify_task_completed',
+                    'notify_sprint_started', 'notify_comment_added', 'notify_mention',
+                    'notify_invoice_generated', 'email_project_created', 'email_task_assigned',
+                    'email_task_completed', 'email_sprint_started', 'email_comment_added',
+                    'email_mention', 'email_invoice_generated'];
+    if (!in_array($prefKey, $allowedKeys, true)) {
+        return true;
+    }
     try {
-        $stmt = $pdo->prepare("SELECT {$prefKey} FROM notification_preferences WHERE user_id = ?");
+        $stmt = $pdo->prepare("SELECT `{$prefKey}` FROM notification_preferences WHERE user_id = ?");
         $stmt->execute([$userId]);
         $row = $stmt->fetch();
         return $row ? (bool)$row[$prefKey] : true;

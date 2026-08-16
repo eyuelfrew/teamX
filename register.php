@@ -97,7 +97,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <?php if ($error): ?>
             <div class="auth-alert error">
                 <i class="fas fa-exclamation-circle"></i>
-                <span><?= $error ?></span>
+                <span><?= sanitize($error) ?></span>
             </div>
             <?php endif; ?>
 

@@ -275,35 +275,56 @@ while (true) {
             switch ($type) {
                 case 'auth':
                     $userId = intval($message['user_id'] ?? 0);
-                    $userName = $message['user_name'] ?? 'Unknown';
+                    $token = $message['token'] ?? '';
+                    $userName = 'Unknown';
+                    $authenticated = false;
                     
                     if ($userId > 0) {
-                        // Check for duplicate connections
-                        foreach ($clients as $cid => &$c) {
-                            if ($cid !== $id && isset($c['user_id']) && $c['user_id'] == $userId) {
-                                @fwrite($c['socket'], encodeMessage(json_encode(['type' => 'kicked', 'message' => 'Logged in from another tab'])));
-                                @fclose($c['socket']);
-                                socket_close($c['socket']);
-                                unset($clients[$cid]);
-                                echo "[-] Client #$cid (user #$userId) disconnected (duplicate)\n";
-                            }
+                        // Validate the session token against the database
+                        $stmt = $pdo->prepare("SELECT u.id, u.name FROM users u
+                            INNER JOIN user_sessions s ON s.user_id = u.id
+                            WHERE u.id = ? AND s.token = ? AND s.expires_at > NOW()
+                            AND s.user_agent = ? LIMIT 1");
+                        $userAgent = $message['user_agent'] ?? '';
+                        $stmt->execute([$userId, $token, $userAgent]);
+                        $user = $stmt->fetch();
+                        
+                        if ($user) {
+                            $authenticated = true;
+                            $userName = $user['name'];
                         }
-                        
-                        $client['user_id'] = $userId;
-                        $client['user_name'] = $userName;
-                        
-                        updatePresence($userId, 'online');
-                        echo "[+] User #$userId ($userName) authenticated on client #$id\n";
-                        
-                        sendTo($id, json_encode(['type' => 'auth_success', 'user_id' => $userId]));
-                        broadcastPresence();
-                        
-                        // Send unread notification count
-                        $stmt = $pdo->prepare("SELECT COUNT(*) FROM notifications WHERE user_id = ? AND is_read = 0");
-                        $stmt->execute([$userId]);
-                        $count = $stmt->fetchColumn();
-                        sendTo($id, json_encode(['type' => 'notification_count', 'count' => (int)$count]));
                     }
+                    
+                    if (!$authenticated) {
+                        sendTo($id, json_encode(['type' => 'auth_failed', 'message' => 'Invalid credentials']));
+                        goto disconnect;
+                    }
+                    
+                    // Check for duplicate connections
+                    foreach ($clients as $cid => &$c) {
+                        if ($cid !== $id && isset($c['user_id']) && $c['user_id'] == $userId) {
+                            @fwrite($c['socket'], encodeMessage(json_encode(['type' => 'kicked', 'message' => 'Logged in from another tab'])));
+                            @fclose($c['socket']);
+                            socket_close($c['socket']);
+                            unset($clients[$cid]);
+                            echo "[-] Client #$cid (user #$userId) disconnected (duplicate)\n";
+                        }
+                    }
+                    
+                    $client['user_id'] = $userId;
+                    $client['user_name'] = $userName;
+                    
+                    updatePresence($userId, 'online');
+                    echo "[+] User #$userId ($userName) authenticated on client #$id\n";
+                    
+                    sendTo($id, json_encode(['type' => 'auth_success', 'user_id' => $userId]));
+                    broadcastPresence();
+                    
+                    // Send unread notification count
+                    $stmt = $pdo->prepare("SELECT COUNT(*) FROM notifications WHERE user_id = ? AND is_read = 0");
+                    $stmt->execute([$userId]);
+                    $count = $stmt->fetchColumn();
+                    sendTo($id, json_encode(['type' => 'notification_count', 'count' => (int)$count]));
                     break;
                     
                 case 'notification_send':

@@ -1,5 +1,22 @@
 <?php
+ob_start();
 session_start();
+
+if (ini_get('session.use_strict_mode') !== '1') {
+    ini_set('session.use_strict_mode', '1');
+}
+if (ini_get('session.cookie_httponly') !== '1') {
+    ini_set('session.cookie_httponly', '1');
+}
+if (ini_get('session.use_only_cookies') !== '1') {
+    ini_set('session.use_only_cookies', '1');
+}
+if (ini_get('session.cookie_samesite') !== 'Strict') {
+    ini_set('session.cookie_samesite', 'Strict');
+}
+if (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on') {
+    ini_set('session.cookie_secure', '1');
+}
 
 $isInstalled = file_exists(__DIR__ . '/../config/installed.php');
 
@@ -262,11 +279,19 @@ if (!function_exists('getUnreadNotificationCount')) {
 if (!function_exists('getNotificationPreference')) {
     function getNotificationPreference($userId, $prefKey) {
         global $pdo;
+        $allowedKeys = ['notify_project_created', 'notify_task_assigned', 'notify_task_completed',
+                        'notify_sprint_started', 'notify_comment_added', 'notify_mention',
+                        'notify_invoice_generated', 'email_project_created', 'email_task_assigned',
+                        'email_task_completed', 'email_sprint_started', 'email_comment_added',
+                        'email_mention', 'email_invoice_generated'];
+        if (!in_array($prefKey, $allowedKeys, true)) {
+            return true;
+        }
         try {
-            $stmt = $pdo->prepare("SELECT $prefKey FROM notification_preferences WHERE user_id = ?");
+            $stmt = $pdo->prepare("SELECT `{$prefKey}` FROM notification_preferences WHERE user_id = ?");
             $stmt->execute([$userId]);
             $row = $stmt->fetch();
-            return $row ? (bool)$row[$prefKey] : true; // default to enabled
+            return $row ? (bool)$row[$prefKey] : true;
         } catch (PDOException $e) {
             return true;
         }
@@ -275,6 +300,11 @@ if (!function_exists('getNotificationPreference')) {
 
 function setNotificationPreferences($userId, $preferences) {
     global $pdo;
+    $allowedKeys = ['notify_project_created', 'notify_task_assigned', 'notify_task_completed',
+                    'notify_sprint_started', 'notify_comment_added', 'notify_mention',
+                    'notify_invoice_generated', 'email_project_created', 'email_task_assigned',
+                    'email_task_completed', 'email_sprint_started', 'email_comment_added',
+                    'email_mention', 'email_invoice_generated'];
     try {
         $stmt = $pdo->prepare("INSERT INTO notification_preferences (user_id) VALUES (?) ON DUPLICATE KEY UPDATE user_id = user_id");
         $stmt->execute([$userId]);
@@ -282,9 +312,11 @@ function setNotificationPreferences($userId, $preferences) {
         $fields = [];
         $values = [];
         foreach ($preferences as $key => $value) {
-            $fields[] = "$key = ?";
+            if (!in_array($key, $allowedKeys, true)) continue;
+            $fields[] = "`$key` = ?";
             $values[] = $value ? 1 : 0;
         }
+        if (empty($fields)) return true;
         $values[] = $userId;
 
         $stmt = $pdo->prepare("UPDATE notification_preferences SET " . implode(', ', $fields) . " WHERE user_id = ?");

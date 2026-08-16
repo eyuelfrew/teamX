@@ -76,7 +76,7 @@ $departments = $pdo->query("SELECT id, name FROM departments WHERE status = 'act
 <div class="card" style="max-width:600px;">
     <?php if ($error): ?>
     <div class="login-error" style="margin-bottom:16px;">
-        <i class="fas fa-exclamation-circle"></i> <?= $error ?>
+        <i class="fas fa-exclamation-circle"></i> <?= sanitize($error) ?>
     </div>
     <?php endif; ?>
     

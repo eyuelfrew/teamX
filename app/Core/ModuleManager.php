@@ -41,7 +41,11 @@ class ModuleManager {
      */
     private function loadInstalledModules() {
         try {
-            $this->installedModules = $this->pdo->query("SELECT * FROM modules")->fetchAll(\PDO::FETCH_KEY_BY, 'name');
+            $rows = $this->pdo->query("SELECT * FROM modules")->fetchAll(\PDO::FETCH_ASSOC);
+            $this->installedModules = [];
+            foreach ($rows as $row) {
+                $this->installedModules[$row['name']] = $row;
+            }
         } catch (\PDOException $e) {
             $this->installedModules = [];
         }

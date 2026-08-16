@@ -126,13 +126,13 @@ $taskCount = $taskCount->fetchColumn();
 
 <?php if ($error): ?>
 <div class="login-error" style="margin-bottom:16px;">
-    <i class="fas fa-exclamation-circle"></i> <?= $error ?>
+    <i class="fas fa-exclamation-circle"></i> <?= sanitize($error) ?>
 </div>
 <?php endif; ?>
 
 <?php if ($success): ?>
 <div style="padding:12px 16px; background:rgba(0,184,148,0.1); border:1px solid rgba(0,184,148,0.3); border-radius:8px; margin-bottom:16px; color:#00b894;">
-    <i class="fas fa-check-circle"></i> <?= $success ?>
+    <i class="fas fa-check-circle"></i> <?= sanitize($success) ?>
 </div>
 <?php endif; ?>
 

@@ -22,6 +22,7 @@ $flash = getFlash();
     <script>
         window.WS_HOST = '<?= $wsHost ?>';
         window.WS_PORT = <?= $wsPort ?>;
+        window.CURRENT_USER_ID = <?= $currentUser['id'] ?>;
     </script>
     <link rel="stylesheet" href="assets/css/style.css">
 </head>
@@ -31,7 +32,7 @@ $flash = getFlash();
     <?php if ($flash): ?>
     <div class="flash-message flash-<?= $flash['type'] ?>" id="flashMessage">
         <i class="fas fa-<?= $flash['type'] === 'success' ? 'check-circle' : ($flash['type'] === 'error' ? 'exclamation-circle' : 'info-circle') ?>"></i>
-        <?= $flash['message'] ?>
+        <?= sanitize($flash['message']) ?>
         <button onclick="this.parentElement.remove()" class="flash-close">&times;</button>
     </div>
     <?php endif; ?>
@@ -155,5 +156,6 @@ $flash = getFlash();
             </div>
         </header>
         <input type="hidden" id="rt-user-id" value="<?= $currentUser['id'] ?>">
-        <input type="hidden" id="rt-user-name" value="<?= $currentUser['name'] ?>">
+        <input type="hidden" id="rt-user-name" value="<?= sanitize($currentUser['name']) ?>">
+        <input type="hidden" id="rt-session-token" value="<?= sanitize($_SESSION['ws_token'] ?? '') ?>">
         <div class="page-content space-y-6">

@@ -22,11 +22,13 @@ class RealtimeClient {
         // Get user info from page
         const userEl = document.getElementById('rt-user-id');
         const nameEl = document.getElementById('rt-user-name');
+        const tokenEl = document.getElementById('rt-session-token');
         
         if (userEl && nameEl) {
             this.userId = parseInt(userEl.value);
             this.userName = nameEl.value;
         }
+        this.token = tokenEl ? tokenEl.value : '';
         
         if (!this.userId) return;
         
@@ -49,7 +51,8 @@ class RealtimeClient {
                 this.send({
                     type: 'auth',
                     user_id: this.userId,
-                    user_name: this.userName
+                    token: this.token,
+                    user_agent: navigator.userAgent
                 });
                 
                 // Start ping interval

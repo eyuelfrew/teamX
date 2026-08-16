@@ -79,16 +79,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <div class="form-row">
             <div class="form-group">
                 <label class="form-label">Start Date</label>
-                <input type="date" name="start_date" class="form-control" value="<?= $_POST['start_date'] ?? '' ?>">
+                <input type="date" name="start_date" class="form-control" value="<?= sanitize($_POST['start_date'] ?? '') ?>">
             </div>
             <div class="form-group">
                 <label class="form-label">End Date</label>
-                <input type="date" name="end_date" class="form-control" value="<?= $_POST['end_date'] ?? '' ?>">
+                <input type="date" name="end_date" class="form-control" value="<?= sanitize($_POST['end_date'] ?? '') ?>">
             </div>
         </div>
         <div class="form-group">
             <label class="form-label">Budget ($)</label>
-            <input type="number" name="budget" class="form-control" step="0.01" min="0" placeholder="0.00" value="<?= $_POST['budget'] ?? '' ?>">
+            <input type="number" name="budget" class="form-control" step="0.01" min="0" placeholder="0.00" value="<?= sanitize($_POST['budget'] ?? '') ?>">
         </div>
         <?= csrfField() ?>
         <div class="form-actions">

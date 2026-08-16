@@ -102,7 +102,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 
                 <?php if ($error): ?>
                 <div class="login-error" style="margin-bottom:16px;">
-                    <i class="fas fa-exclamation-circle"></i> <?= $error ?>
+                    <i class="fas fa-exclamation-circle"></i> <?= sanitize($error) ?>
                 </div>
                 <?php endif; ?>
                 

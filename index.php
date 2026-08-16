@@ -73,6 +73,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     session_regenerate_id(true);
                     $_SESSION['user_id'] = $user['id'];
                     $_SESSION['user_name'] = $user['name'];
+
+                    // Create persistent session token for WebSocket auth
+                    $token = bin2hex(random_bytes(64));
+                    $expiresAt = date('Y-m-d H:i:s', strtotime('+7 days'));
+                    $userAgent = $_SERVER['HTTP_USER_AGENT'] ?? '';
+                    try {
+                        $stmt = $pdo->prepare("INSERT INTO user_sessions (user_id, token, user_agent, ip_address, expires_at) VALUES (?, ?, ?, ?, ?)");
+                        $stmt->execute([$user['id'], $token, $userAgent, $ip, $expiresAt]);
+                        $_SESSION['ws_token'] = $token;
+                    } catch (PDOException $e) { /* non-critical */ }
+
                     header('Location: dashboard.php');
                     exit;
                 } else {
@@ -118,7 +129,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <?php if ($error): ?>
             <div class="auth-alert error">
                 <i class="fas fa-exclamation-circle"></i>
-                <span><?= $error ?></span>
+                <span><?= sanitize($error) ?></span>
             </div>
             <?php endif; ?>
 

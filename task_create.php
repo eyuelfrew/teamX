@@ -107,7 +107,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </div>
         <div class="form-group">
             <label class="form-label">Due Date</label>
-            <input type="date" name="due_date" class="form-control" value="<?= $_POST['due_date'] ?? '' ?>">
+            <input type="date" name="due_date" class="form-control" value="<?= sanitize($_POST['due_date'] ?? '') ?>">
         </div>
         <?= csrfField() ?>
         <div class="form-actions">

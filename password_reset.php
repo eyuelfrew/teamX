@@ -115,14 +115,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <?php if ($error): ?>
             <div class="auth-alert error">
                 <i class="fas fa-exclamation-circle"></i>
-                <span><?= $error ?></span>
+                <span><?= sanitize($error) ?></span>
             </div>
             <?php endif; ?>
 
             <?php if ($success): ?>
             <div class="auth-alert success">
                 <i class="fas fa-check-circle"></i>
-                <span><?= $success ?></span>
+                <span><?= sanitize($success) ?></span>
             </div>
             <?php endif; ?>
 

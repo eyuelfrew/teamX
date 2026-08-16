@@ -58,7 +58,7 @@ $members = $pdo->query("SELECT id, name, avatar_color FROM members WHERE status 
 <div class="card" style="max-width:600px;">
     <?php if ($error): ?>
     <div class="login-error" style="margin-bottom:16px;">
-        <i class="fas fa-exclamation-circle"></i> <?= $error ?>
+        <i class="fas fa-exclamation-circle"></i> <?= sanitize($error) ?>
     </div>
     <?php endif; ?>
     

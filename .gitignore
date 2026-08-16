@@ -1,0 +1,33 @@
+# Configuration with secrets
+config/installed.php
+
+# Composer
+composer.phar
+composer-temp.phar
+composer.lock
+/vendor/
+
+# Uploads (user content)
+/uploads/tasks/*
+/uploads/backups/*
+!/uploads/.htaccess
+
+# IDE / editor
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+error_log
+access_log
+
+# Build artifacts
+/node_modules/
+/.cache/

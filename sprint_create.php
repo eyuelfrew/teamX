@@ -43,7 +43,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <div class="card" style="max-width:700px;">
     <?php if ($error): ?>
     <div class="setup-error" style="margin-bottom:16px;">
-        <i class="fas fa-exclamation-circle"></i> <?= $error ?>
+        <i class="fas fa-exclamation-circle"></i> <?= sanitize($error) ?>
     </div>
     <?php endif; ?>
     <form method="POST">
@@ -68,11 +68,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <div class="form-row">
             <div class="form-group">
                 <label class="form-label">Start Date</label>
-                <input type="date" name="start_date" class="form-control" value="<?= $_POST['start_date'] ?? date('Y-m-d') ?>">
+                <input type="date" name="start_date" class="form-control" value="<?= sanitize($_POST['start_date'] ?? date('Y-m-d')) ?>">
             </div>
             <div class="form-group">
                 <label class="form-label">End Date</label>
-                <input type="date" name="end_date" class="form-control" value="<?= $_POST['end_date'] ?? date('Y-m-d', strtotime('+2 weeks')) ?>">
+                <input type="date" name="end_date" class="form-control" value="<?= sanitize($_POST['end_date'] ?? date('Y-m-d', strtotime('+2 weeks'))) ?>">
             </div>
         </div>
         <div class="form-group">

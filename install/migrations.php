@@ -48,6 +48,20 @@ function run_migrations($pdo) {
                 FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
             ) ENGINE=InnoDB");
         },
+        '2026_08_09_001_create_user_sessions' => function ($pdo) {
+            $pdo->exec("CREATE TABLE IF NOT EXISTS user_sessions (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                user_id INT NOT NULL,
+                token VARCHAR(128) NOT NULL UNIQUE,
+                user_agent VARCHAR(255) DEFAULT NULL,
+                ip_address VARCHAR(45) DEFAULT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                expires_at TIMESTAMP NOT NULL,
+                INDEX idx_user_sessions_token (token),
+                INDEX idx_user_sessions_user (user_id),
+                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+            ) ENGINE=InnoDB");
+        },
     ];
 
     $stmt = $pdo->prepare("INSERT INTO schema_migrations (name) VALUES (?)");
