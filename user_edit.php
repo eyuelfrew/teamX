@@ -40,7 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = 'Name and email are required.';
         } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $error = 'Invalid email address.';
-        } elseif (!in_array($role, ['admin', 'member'])) {
+        } elseif (!isValidRole($role)) {
             $error = 'Invalid role.';
         } else {
             // Check if email exists for another user
@@ -131,10 +131,11 @@ $departments = $pdo->query("SELECT id, name FROM departments WHERE status = 'act
             <div class="form-group">
                 <label class="form-label">System Role *</label>
                 <select name="role" class="form-control" required>
-                    <option value="member" <?= ($_POST['role'] ?? $user['role']) === 'member' ? 'selected' : '' ?>>Member</option>
-                    <option value="admin" <?= ($_POST['role'] ?? $user['role']) === 'admin' ? 'selected' : '' ?>>Admin</option>
+                    <?php foreach (getSystemRoles() as $roleKey => $roleDetail): ?>
+                    <option value="<?= $roleKey ?>" <?= ($_POST['role'] ?? $user['role']) === $roleKey ? 'selected' : '' ?>><?= sanitize($roleDetail['label']) ?></option>
+                    <?php endforeach; ?>
                 </select>
-                <p style="font-size:11px; color:var(--text-muted); margin-top:4px;">Admins have full access to all features.</p>
+                <p style="font-size:11px; color:var(--text-muted); margin-top:4px;">Role access is configurable under Permissions.</p>
             </div>
             
             <div class="form-group">

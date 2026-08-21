@@ -78,8 +78,9 @@ $activeCount = $pdo->query("SELECT COUNT(*) FROM user_presence WHERE status = 'o
         
         <select name="role" class="form-control" style="width:150px;">
             <option value="">All Roles</option>
-            <option value="admin" <?= $roleFilter === 'admin' ? 'selected' : '' ?>>Admin</option>
-            <option value="member" <?= $roleFilter === 'member' ? 'selected' : '' ?>>Member</option>
+            <?php foreach (getSystemRoles() as $roleKey => $roleDetail): ?>
+            <option value="<?= $roleKey ?>" <?= $roleFilter === $roleKey ? 'selected' : '' ?>><?= sanitize($roleDetail['label']) ?></option>
+            <?php endforeach; ?>
         </select>
         
         <button type="submit" class="btn btn-outline"><i class="fas fa-filter"></i> Filter</button>
@@ -121,10 +122,12 @@ $activeCount = $pdo->query("SELECT COUNT(*) FROM user_presence WHERE status = 'o
                         </div>
                     </td>
                     <td style="padding:12px;">
+                        <?php $rInfo = roleInfo($u['role']); ?>
                         <span style="display:inline-block; padding:4px 10px; border-radius:12px; font-size:11px; font-weight:500; 
-                              background:<?= $u['role'] === 'admin' ? 'rgba(225,112,85,0.1)' : 'rgba(9,132,227,0.1)' ?>; 
-                              color:<?= $u['role'] === 'admin' ? '#e17055' : '#0984e3' ?>;">
-                            <?= ucfirst($u['role']) ?>
+                              background:<?= $rInfo['color'] ?>1a; 
+                              color:<?= $rInfo['color'] ?>;">
+                            <i class="fas fa-<?= $rInfo['icon'] ?>" style="margin-right:3px; font-size:10px;"></i>
+                            <?= sanitize($rInfo['label']) ?>
                         </span>
                     </td>
                     <td style="padding:12px; font-size:13px; color:var(--text-muted);"><?= sanitize($u['role_title'] ?? '-') ?></td>

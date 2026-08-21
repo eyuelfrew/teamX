@@ -1,6 +1,7 @@
 <?php
 $pageTitle = 'Add Member';
 require_once __DIR__ . '/includes/header.php';
+requirePermission('team.create');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!verifyCsrfToken()) {

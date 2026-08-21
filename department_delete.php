@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/includes/header.php';
 
-if (!isAdmin()) {
+if (!hasPermission('departments.delete')) {
     setFlash('error', 'You do not have permission to delete departments.');
     header('Location: departments.php');
     exit;

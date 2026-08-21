@@ -3,8 +3,11 @@ $pageTitle = 'Permissions';
 require_once __DIR__ . '/includes/header.php';
 requireAdmin();
 
-$roles = ['admin', 'member'];
+$roles = array_keys(getSystemRoles());
 $selectedRole = $_GET['role'] ?? 'member';
+if (!in_array($selectedRole, $roles)) {
+    $selectedRole = 'member';
+}
 $error = '';
 $success = '';
 
@@ -47,7 +50,10 @@ if (in_array($selectedRole, $roles)) {
 }
 
 // Get user counts per role
-$roleCounts = $pdo->query("SELECT role, COUNT(*) as cnt FROM users GROUP BY role")->fetchAll(PDO::FETCH_KEY_BY, 'role');
+$roleCounts = [];
+foreach ($pdo->query("SELECT role, COUNT(*) as cnt FROM users GROUP BY role") as $row) {
+    $roleCounts[$row['role']] = (int) $row['cnt'];
+}
 ?>
 
 <div class="page-header">
@@ -70,15 +76,14 @@ $roleCounts = $pdo->query("SELECT role, COUNT(*) as cnt FROM users GROUP BY role
 <?php endif; ?>
 
 <!-- Role Tabs -->
-<div style="display:flex; gap:10px; margin-bottom:24px;">
-    <?php foreach ($roles as $role): ?>
+<div style="display:flex; gap:10px; margin-bottom:24px; flex-wrap:wrap;">
+    <?php foreach ($roles as $role): $info = roleInfo($role); ?>
     <a href="?role=<?= $role ?>" 
-       class="btn <?= $selectedRole === $role ? 'btn-primary' : 'btn-outline' ?>"
-       style="min-width:120px;">
-        <i class="fas fa-<?= $role === 'admin' ? 'crown' : 'user' ?>"></i>
-        <?= ucfirst($role) ?>
+       class="btn <?= $selectedRole === $role ? 'btn-primary' : 'btn-outline' ?>">
+        <i class="fas fa-<?= $info['icon'] ?>" style="color:<?= $info['color'] ?>"></i>
+        <?= sanitize($info['label']) ?>
         <span style="font-size:11px; opacity:0.7; margin-left:4px;">
-            (<?= $roleCounts[$role]['cnt'] ?? 0 ?> users)
+            (<?= $roleCounts[$role] ?? 0 ?> users)
         </span>
     </a>
     <?php endforeach; ?>
@@ -92,9 +97,9 @@ $roleCounts = $pdo->query("SELECT role, COUNT(*) as cnt FROM users GROUP BY role
     <div class="card" style="margin-bottom:24px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
             <h3 style="font-size:16px; font-weight:600; color:var(--text-primary);">
-                <i class="fas fa-<?= $selectedRole === 'admin' ? 'crown' : 'user' ?>" 
-                   style="color:<?= $selectedRole === 'admin' ? '#e17055' : '#0984e3' ?>"></i>
-                <?= ucfirst($selectedRole) ?> Role Permissions
+                <i class="fas fa-<?= roleInfo($selectedRole)['icon'] ?>" 
+                   style="color:<?= roleInfo($selectedRole)['color'] ?>"></i>
+                <?= sanitize(roleInfo($selectedRole)['label']) ?> Role Permissions
             </h3>
             <div style="display:flex; gap:8px;">
                 <button type="button" class="btn btn-outline btn-sm" onclick="selectAll()">Select All</button>
@@ -152,39 +157,28 @@ $roleCounts = $pdo->query("SELECT role, COUNT(*) as cnt FROM users GROUP BY role
                 <tr style="border-bottom:2px solid var(--border);">
                     <th style="text-align:left; padding:12px; font-size:12px; color:var(--text-muted);">Category</th>
                     <th style="text-align:center; padding:12px; font-size:12px; color:var(--text-muted);">Total</th>
-                    <th style="text-align:center; padding:12px; font-size:12px; color:#e17055;">Admin</th>
-                    <th style="text-align:center; padding:12px; font-size:12px; color:#0984e3;">Member</th>
+                    <?php foreach ($roles as $role): $info = roleInfo($role); ?>
+                    <th style="text-align:center; padding:12px; font-size:12px; color:<?= $info['color']; ?>;"><?= sanitize($info['label']) ?></th>
+                    <?php endforeach; ?>
                 </tr>
             </thead>
             <tbody>
                 <?php
-                $adminPerms = getRolePermissions('admin');
-                $memberPerms = getRolePermissions('member');
-                $adminPermNames = array_column($adminPerms, 'name');
-                $memberPermNames = array_column($memberPerms, 'name');
-                
+                $rolePermNames = [];
+                foreach ($roles as $role) {
+                    $rolePermNames[$role] = array_column(getRolePermissions($role), 'name');
+                }
+
                 foreach ($permissionsByCategory as $category => $perms): ?>
                 <tr style="border-bottom:1px solid var(--border);">
                     <td style="padding:12px; font-weight:500; color:var(--text-primary);"><?= ucfirst($category) ?></td>
                     <td style="padding:12px; text-align:center; color:var(--text-muted);"><?= count($perms) ?></td>
+                    <?php foreach ($roles as $role):
+                        $catCount = count(array_intersect(array_column($perms, 'name'), $rolePermNames[$role])); ?>
                     <td style="padding:12px; text-align:center;">
-                        <?php
-                        $catCount = 0;
-                        foreach ($perms as $p) {
-                            if (in_array($p['name'], $adminPermNames)) $catCount++;
-                        }
-                        ?>
-                        <span style="color:#e17055;"><?= $catCount ?>/<?= count($perms) ?></span>
+                        <span style="color:<?= roleInfo($role)['color']; ?>;"><?= $catCount ?>/<?= count($perms) ?></span>
                     </td>
-                    <td style="padding:12px; text-align:center;">
-                        <?php
-                        $catCount = 0;
-                        foreach ($perms as $p) {
-                            if (in_array($p['name'], $memberPermNames)) $catCount++;
-                        }
-                        ?>
-                        <span style="color:#0984e3;"><?= $catCount ?>/<?= count($perms) ?></span>
-                    </td>
+                    <?php endforeach; ?>
                 </tr>
                 <?php endforeach; ?>
             </tbody>

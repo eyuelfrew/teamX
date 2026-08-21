@@ -1,6 +1,7 @@
 <?php
 $pageTitle = 'Team';
 require_once __DIR__ . '/includes/header.php';
+requirePermission('team.view');
 
 $deptFilter = $_GET['department'] ?? '';
 $statusFilter = $_GET['status'] ?? '';
@@ -28,7 +29,9 @@ $departments = $pdo->query("SELECT DISTINCT department FROM members WHERE depart
         <h1 class="page-title">Team Members</h1>
         <p class="page-subtitle"><?= count($members) ?> members</p>
     </div>
+    <?php if (hasPermission('team.create')): ?>
     <a href="member_create.php" class="btn btn-primary"><i class="fas fa-plus"></i> Add Member</a>
+    <?php endif; ?>
 </div>
 
 <div class="filters">
@@ -60,7 +63,9 @@ $departments = $pdo->query("SELECT DISTINCT department FROM members WHERE depart
     <i class="fas fa-users"></i>
     <h3>No team members found</h3>
     <p>Add your first team member to get started.</p>
+    <?php if (hasPermission('team.create')): ?>
     <a href="member_create.php" class="btn btn-primary"><i class="fas fa-plus"></i> Add Member</a>
+    <?php endif; ?>
 </div>
 <?php else: ?>
 <div class="team-grid">

@@ -59,7 +59,7 @@ $moduleDefaults = [
     ],
     'team' => [
         'allow_self_registration' => ['type' => 'boolean', 'label' => 'Allow users to register themselves', 'default' => false],
-        'default_role' => ['type' => 'select', 'label' => 'Default role for new members', 'options' => ['member', 'admin'], 'default' => 'member'],
+        'default_role' => ['type' => 'select', 'label' => 'Default role for new members', 'options' => ['member', 'viewer'], 'default' => 'member'],
         'require_email_verification' => ['type' => 'boolean', 'label' => 'Require email verification', 'default' => false],
     ],
 ];

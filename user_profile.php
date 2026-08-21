@@ -144,10 +144,12 @@ $taskCount = $taskCount->fetchColumn();
         </div>
         <h3 style="font-size:18px; font-weight:600; color:var(--text-primary); margin:0 0 4px;"><?= sanitize($user['name']) ?></h3>
         <p style="font-size:13px; color:var(--text-muted); margin:0 0 8px;"><?= sanitize($user['email']) ?></p>
+        <?php $profRole = roleInfo($user['role']); ?>
         <span style="display:inline-block; padding:4px 12px; border-radius:12px; font-size:11px; font-weight:500; 
-              background:<?= $user['role'] === 'admin' ? 'rgba(225,112,85,0.1)' : 'rgba(9,132,227,0.1)' ?>; 
-              color:<?= $user['role'] === 'admin' ? '#e17055' : '#0984e3' ?>;">
-            <?= ucfirst($user['role']) ?>
+              background:<?= $profRole['color'] ?>1a; 
+              color:<?= $profRole['color'] ?>;">
+            <i class="fas fa-<?= $profRole['icon'] ?>" style="margin-right:4px;"></i>
+            <?= sanitize($profRole['label']) ?>
         </span>
         
         <div style="margin-top:20px; padding-top:20px; border-top:1px solid var(--border);">

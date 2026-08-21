@@ -1,6 +1,7 @@
 <?php
 $pageTitle = 'New Task';
 require_once __DIR__ . '/includes/header.php';
+requirePermission('tasks.create');
 
 $projects = $pdo->query("SELECT id, name FROM projects ORDER BY name")->fetchAll();
 $members = $pdo->query("SELECT id, name FROM members WHERE status = 'active' ORDER BY name")->fetchAll();

@@ -1,7 +1,7 @@
 <?php
 $pageTitle = 'Create Transaction';
 require_once __DIR__ . '/includes/header.php';
-requireAdmin();
+requirePermission('finance.create');
 
 $error = '';
 

@@ -1,7 +1,7 @@
 <?php
 $pageTitle = 'Create Invoice';
 require_once __DIR__ . '/includes/header.php';
-requireAdmin();
+requirePermission('finance.invoices');
 
 $error = '';
 

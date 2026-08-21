@@ -53,18 +53,25 @@ $flash = getFlash();
                 <i class="fas fa-th-large"></i>
                 <span>Dashboard</span>
             </a>
+            <?php if (hasPermission('projects.view')): ?>
             <a href="projects.php" class="nav-item <?= in_array($currentPage, ['projects','project_create','project_edit','project_view']) ? 'active' : '' ?>">
                 <i class="fas fa-folder-open"></i>
                 <span>Projects</span>
             </a>
+            <?php endif; ?>
+            <?php if (hasPermission('tasks.view')): ?>
             <a href="tasks.php" class="nav-item <?= in_array($currentPage, ['tasks','task_create','task_edit']) ? 'active' : '' ?>">
                 <i class="fas fa-check-circle"></i>
                 <span>Tasks</span>
             </a>
+            <?php endif; ?>
+            <?php if (hasPermission('team.view')): ?>
             <a href="team.php" class="nav-item <?= in_array($currentPage, ['team','member_create','member_edit']) ? 'active' : '' ?>">
                 <i class="fas fa-users"></i>
                 <span>Team</span>
             </a>
+            <?php endif; ?>
+            <?php if (hasPermission('departments.view')): ?>
             <a href="departments.php" class="nav-item <?= in_array($currentPage, ['departments','department_create','department_edit']) ? 'active' : '' ?>">
                 <i class="fas fa-sitemap"></i>
                 <span>Departments</span>
@@ -73,24 +80,31 @@ $flash = getFlash();
                 <i class="fas fa-project-diagram"></i>
                 <span>Org Chart</span>
             </a>
+            <?php endif; ?>
             <?php if (hasPermission('finance.view')): ?>
             <a href="finance.php" class="nav-item <?= in_array($currentPage, ['finance','finance_transactions','finance_transaction_create','finance_invoices','finance_invoice_create']) ? 'active' : '' ?>">
                 <i class="fas fa-dollar-sign"></i>
                 <span>Finance</span>
             </a>
             <?php endif; ?>
+            <?php if (hasPermission('sprints.view')): ?>
             <a href="sprints.php" class="nav-item <?= in_array($currentPage, ['sprints','sprint_create','sprint_view']) ? 'active' : '' ?>">
                 <i class="fas fa-running"></i>
                 <span>Sprints</span>
             </a>
+            <?php endif; ?>
+            <?php if (hasPermission('tasks.view')): ?>
             <a href="calendar.php" class="nav-item <?= $currentPage === 'calendar' ? 'active' : '' ?>">
                 <i class="fas fa-calendar-alt"></i>
                 <span>Calendar</span>
             </a>
+            <?php endif; ?>
+            <?php if (hasPermission('reports.view')): ?>
             <a href="reports.php" class="nav-item <?= $currentPage === 'reports' ? 'active' : '' ?>">
                 <i class="fas fa-chart-bar"></i>
                 <span>Reports</span>
             </a>
+            <?php endif; ?>
 
             <?php if (isAdmin()): ?>
             <a href="users.php" class="nav-item <?= in_array($currentPage, ['users','user_create','user_edit']) ? 'active' : '' ?>">
@@ -117,7 +131,7 @@ $flash = getFlash();
                 </div>
                 <div class="user-info">
                     <span class="user-name"><?= sanitize($currentUser['name']) ?></span>
-                    <span class="user-role"><?= ucfirst($currentUser['role']) ?></span>
+                    <span class="user-role"><?= sanitize(roleInfo($currentUser['role'])['label']) ?></span>
                 </div>
             </a>
             <a href="logout.php" class="nav-item logout-btn">

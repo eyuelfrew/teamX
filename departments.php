@@ -1,6 +1,7 @@
 <?php
 $pageTitle = 'Departments';
 require_once __DIR__ . '/includes/header.php';
+requirePermission('departments.view');
 
 $deptFilter = $_GET['parent'] ?? '';
 $search = $_GET['search'] ?? '';

@@ -1,6 +1,7 @@
 <?php
 $pageTitle = 'Create Sprint';
 require_once __DIR__ . '/includes/header.php';
+requirePermission('sprints.create');
 
 $projects = $pdo->query("SELECT id, name FROM projects ORDER BY name")->fetchAll();
 $error = '';

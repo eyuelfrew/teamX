@@ -1,6 +1,7 @@
 <?php
 $pageTitle = 'Edit Task';
 require_once __DIR__ . '/includes/header.php';
+requirePermission('tasks.edit');
 
 $id = intval($_GET['id'] ?? 0);
 $stmt = $pdo->prepare("SELECT * FROM tasks WHERE id = ?");

@@ -137,6 +137,32 @@ if (!function_exists('isAdmin')) {
     }
 }
 
+// System roles (order = seniority). Keep in sync with users.role ENUM.
+if (!function_exists('getSystemRoles')) {
+    function getSystemRoles() {
+        return [
+            'admin' => ['label' => 'Admin', 'icon' => 'crown', 'color' => '#e17055', 'description' => 'Full access to everything, including finance, users and settings.'],
+            'manager' => ['label' => 'Manager', 'icon' => 'user-tie', 'color' => '#a29bfe', 'description' => 'Manages projects, tasks, teams and sprints; can view finance.'],
+            'lead' => ['label' => 'Team Lead', 'icon' => 'user-shield', 'color' => '#fdcb6e', 'description' => 'Leads a team: full control of tasks and sprints, can assign work.'],
+            'member' => ['label' => 'Member', 'icon' => 'user', 'color' => '#0984e3', 'description' => 'Works on assigned projects, tasks and sprints.'],
+            'viewer' => ['label' => 'Viewer', 'icon' => 'eye', 'color' => '#636e72', 'description' => 'Read-only access for clients and stakeholders.'],
+        ];
+    }
+}
+
+if (!function_exists('isValidRole')) {
+    function isValidRole($role) {
+        return array_key_exists($role, getSystemRoles());
+    }
+}
+
+if (!function_exists('roleInfo')) {
+    function roleInfo($role) {
+        $roles = getSystemRoles();
+        return $roles[$role] ?? ['label' => ucfirst($role), 'icon' => 'user', 'color' => '#0984e3'];
+    }
+}
+
 if (!function_exists('requireAdmin')) {
     function requireAdmin() {
         if (!isAdmin()) {
@@ -153,8 +179,11 @@ function getUserPermissions($userId = null) {
     $userId = $userId ?? ($_SESSION['user_id'] ?? 0);
     if (!$userId) return [];
 
-    // Check session cache first
-    if (isset($_SESSION['user_permissions']) && $_SESSION['user_permissions']['user_id'] === $userId) {
+    // Check session cache first (TTL'd so role/permission edits propagate)
+    if (isset($_SESSION['user_permissions'])
+        && $_SESSION['user_permissions']['user_id'] === $userId
+        && isset($_SESSION['user_permissions']['cached_at'])
+        && (time() - $_SESSION['user_permissions']['cached_at']) < 300) {
         return $_SESSION['user_permissions']['permissions'];
     }
 
@@ -177,7 +206,8 @@ function getUserPermissions($userId = null) {
     // Cache in session
     $_SESSION['user_permissions'] = [
         'user_id' => $userId,
-        'permissions' => $permissions
+        'permissions' => $permissions,
+        'cached_at' => time()
     ];
 
     return $permissions;

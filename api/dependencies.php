@@ -46,6 +46,7 @@ try {
     switch ($action) {
         case 'add':
             if (!verifyCsrfToken()) throw new Exception('Invalid token');
+            if (!hasPermission('tasks.edit')) throw new Exception('You do not have permission to edit tasks.');
             $taskId = intval($_POST['task_id']);
             $dependsOnId = intval($_POST['depends_on_id']);
             
@@ -77,6 +78,7 @@ try {
             
         case 'remove':
             if (!verifyCsrfToken()) throw new Exception('Invalid token');
+            if (!hasPermission('tasks.edit')) throw new Exception('You do not have permission to edit tasks.');
             $taskId = intval($_POST['task_id']);
             $dependsOnId = intval($_POST['depends_on_id']);
             

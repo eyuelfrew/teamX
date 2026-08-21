@@ -1,7 +1,7 @@
 <?php
 $pageTitle = 'Edit Transaction';
 require_once __DIR__ . '/includes/header.php';
-requireAdmin();
+requirePermission('finance.edit');
 
 $id = intval($_GET['id'] ?? 0);
 if (!$id) {

@@ -1,7 +1,7 @@
 <?php
 $pageTitle = 'Transactions';
 require_once __DIR__ . '/includes/header.php';
-requireAdmin();
+requirePermission('finance.view');
 
 // Filters
 $typeFilter = $_GET['type'] ?? '';
@@ -78,7 +78,7 @@ $summaryStmt = $pdo->prepare("
     GROUP BY type
 ");
 $summaryStmt->execute($params);
-$summary = $summaryStmt->fetchAll(PDO::FETCH_KEY_BY, 'type');
+$summary = array_column($summaryStmt->fetchAll(), null, 'type');
 ?>
 
 <div class="page-header">

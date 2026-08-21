@@ -1,6 +1,7 @@
 <?php
 $pageTitle = 'Tasks';
 require_once __DIR__ . '/includes/header.php';
+requirePermission('tasks.view');
 
 $statusFilter = $_GET['status'] ?? '';
 $priorityFilter = $_GET['priority'] ?? '';
@@ -34,7 +35,9 @@ $projects = $pdo->query("SELECT id, name FROM projects ORDER BY name")->fetchAll
         <h1 class="page-title">Tasks</h1>
         <p class="page-subtitle"><?= count($tasks) ?> tasks total</p>
     </div>
+    <?php if (hasPermission('tasks.create')): ?>
     <a href="task_create.php" class="btn btn-primary"><i class="fas fa-plus"></i> New Task</a>
+    <?php endif; ?>
 </div>
 
 <div class="filters">
@@ -80,7 +83,9 @@ $projects = $pdo->query("SELECT id, name FROM projects ORDER BY name")->fetchAll
     <i class="fas fa-check-circle"></i>
     <h3>No tasks found</h3>
     <p>Create your first task to get started.</p>
+    <?php if (hasPermission('tasks.create')): ?>
     <a href="task_create.php" class="btn btn-primary"><i class="fas fa-plus"></i> New Task</a>
+    <?php endif; ?>
 </div>
 <?php else: ?>
 <div class="table-wrapper card">

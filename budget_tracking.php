@@ -1,7 +1,7 @@
 <?php
 $pageTitle = 'Budget Tracking';
 require_once __DIR__ . '/includes/header.php';
-requireAdmin();
+requirePermission('finance.budget');
 
 // Get date range filter
 $period = $_GET['period'] ?? 'year';

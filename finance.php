@@ -1,7 +1,7 @@
 <?php
 $pageTitle = 'Finance';
 require_once __DIR__ . '/includes/header.php';
-requireAdmin();
+requirePermission('finance.view');
 
 // Get financial summary
 $startDate = $_GET['start_date'] ?? date('Y-01-01');

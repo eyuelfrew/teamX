@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/includes/auth.php';
 requireLogin();
-requireAdmin();
+requirePermission('projects.delete');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !verifyCsrfToken()) {
     setFlash('error', 'Invalid request.');

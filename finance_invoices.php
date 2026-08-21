@@ -1,7 +1,7 @@
 <?php
 $pageTitle = 'Invoices';
 require_once __DIR__ . '/includes/header.php';
-requireAdmin();
+requirePermission('finance.invoices');
 
 $statusFilter = $_GET['status'] ?? '';
 $search = $_GET['search'] ?? '';
@@ -34,14 +34,14 @@ $stmt->execute($params);
 $invoices = $stmt->fetchAll();
 
 // Get summary stats
-$stats = $pdo->query("
-    SELECT 
+$stats = array_column($pdo->query("
+    SELECT
         status,
         COUNT(*) as count,
         SUM(total) as total_amount
     FROM invoices
     GROUP BY status
-")->fetchAll(PDO::FETCH_KEY_BY, 'status');
+")->fetchAll(), null, 'status');
 ?>
 
 <div class="page-header">

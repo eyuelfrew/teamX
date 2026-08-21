@@ -1,6 +1,7 @@
 <?php
 $pageTitle = 'Edit Member';
 require_once __DIR__ . '/includes/header.php';
+requirePermission('team.edit');
 
 $id = intval($_GET['id'] ?? 0);
 $stmt = $pdo->prepare("SELECT * FROM members WHERE id = ?");

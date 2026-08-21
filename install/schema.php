@@ -15,7 +15,7 @@ function run_schema($pdo) {
         name VARCHAR(100) NOT NULL,
         email VARCHAR(255) NOT NULL UNIQUE,
         password VARCHAR(255) NOT NULL,
-        role ENUM('admin','member') DEFAULT 'member',
+        role ENUM('admin','manager','lead','member','viewer') DEFAULT 'member',
         avatar_color VARCHAR(7) DEFAULT '#6c5ce7',
         reset_token VARCHAR(255) DEFAULT NULL,
         reset_expires DATETIME DEFAULT NULL,
@@ -430,13 +430,45 @@ function run_schema($pdo) {
             $stmt->execute(['admin', $permId]);
         }
 
-        $memberPerms = ['projects.view', 'tasks.view', 'tasks.create', 'tasks.edit', 'team.view', 'departments.view', 'reports.view', 'sprints.view', 'sprints.create', 'sprints.edit', 'notifications.view'];
-        foreach ($memberPerms as $permName) {
-            $perm = $pdo->prepare("SELECT id FROM permissions WHERE name = ?");
-            $perm->execute([$permName]);
-            $permId = $perm->fetchColumn();
-            if ($permId) {
-                $stmt->execute(['member', $permId]);
+        $roleDefaults = [
+            'manager' => [
+                'projects.view', 'projects.create', 'projects.edit', 'projects.delete',
+                'tasks.view', 'tasks.create', 'tasks.edit', 'tasks.delete', 'tasks.assign',
+                'team.view', 'team.create', 'team.edit', 'team.delete',
+                'departments.view', 'departments.create', 'departments.edit', 'departments.delete',
+                'finance.view',
+                'reports.view', 'reports.department',
+                'sprints.view', 'sprints.create', 'sprints.edit', 'sprints.delete',
+                'notifications.view',
+            ],
+            'lead' => [
+                'projects.view',
+                'tasks.view', 'tasks.create', 'tasks.edit', 'tasks.delete', 'tasks.assign',
+                'team.view', 'departments.view',
+                'reports.view', 'reports.department',
+                'sprints.view', 'sprints.create', 'sprints.edit', 'sprints.delete',
+                'notifications.view',
+            ],
+            'member' => [
+                'projects.view',
+                'tasks.view', 'tasks.create', 'tasks.edit',
+                'team.view', 'departments.view',
+                'reports.view',
+                'sprints.view', 'sprints.create', 'sprints.edit',
+                'notifications.view',
+            ],
+            'viewer' => [
+                'projects.view', 'tasks.view', 'team.view', 'departments.view',
+                'reports.view', 'sprints.view', 'notifications.view',
+            ],
+        ];
+
+        $permIdByName = $pdo->query("SELECT name, id FROM permissions")->fetchAll(PDO::FETCH_KEY_PAIR);
+        foreach ($roleDefaults as $role => $names) {
+            foreach ($names as $permName) {
+                if (isset($permIdByName[$permName])) {
+                    $stmt->execute([$role, $permIdByName[$permName]]);
+                }
             }
         }
     }

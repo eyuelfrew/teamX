@@ -1,6 +1,7 @@
 <?php
 $pageTitle = 'Department Reports';
 require_once __DIR__ . '/includes/header.php';
+requirePermission('reports.department');
 
 // Get all departments with stats
 $departments = $pdo->query("

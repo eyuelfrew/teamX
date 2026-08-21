@@ -1,6 +1,7 @@
 <?php
 $pageTitle = 'New Project';
 require_once __DIR__ . '/includes/header.php';
+requirePermission('projects.create');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!verifyCsrfToken()) {

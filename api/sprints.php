@@ -10,6 +10,7 @@ try {
     switch ($action) {
         case 'move_task':
             if (!verifyCsrfToken()) throw new Exception('Invalid token');
+            if (!hasPermission('tasks.edit')) throw new Exception('You do not have permission to move tasks.');
             $taskId = intval($_POST['task_id']);
             $status = $_POST['status'];
             $allowedStatuses = ['todo', 'in_progress', 'review', 'done'];
@@ -29,6 +30,7 @@ try {
             
         case 'add_to_sprint':
             if (!verifyCsrfToken()) throw new Exception('Invalid token');
+            if (!hasPermission('sprints.edit')) throw new Exception('You do not have permission to edit sprints.');
             $taskId = intval($_POST['task_id']);
             $SprintId = intval($_POST['sprint_id']);
             
@@ -40,6 +42,7 @@ try {
             
         case 'remove_from_sprint':
             if (!verifyCsrfToken()) throw new Exception('Invalid token');
+            if (!hasPermission('sprints.edit')) throw new Exception('You do not have permission to edit sprints.');
             $taskId = intval($_POST['task_id']);
             $SprintId = intval($_POST['sprint_id']);
             
@@ -51,6 +54,7 @@ try {
             
         case 'start_sprint':
             if (!verifyCsrfToken()) throw new Exception('Invalid token');
+            if (!hasPermission('sprints.edit')) throw new Exception('You do not have permission to edit sprints.');
             $sprintId = intval($_POST['sprint_id']);
             
             // End any currently active sprint for this project
@@ -71,6 +75,7 @@ try {
             
         case 'end_sprint':
             if (!verifyCsrfToken()) throw new Exception('Invalid token');
+            if (!hasPermission('sprints.edit')) throw new Exception('You do not have permission to edit sprints.');
             $sprintId = intval($_POST['sprint_id']);
             
             $stmt = $pdo->prepare("UPDATE sprints SET status = 'completed' WHERE id = ?");
@@ -83,6 +88,7 @@ try {
             
         case 'add_label':
             if (!verifyCsrfToken()) throw new Exception('Invalid token');
+            if (!hasPermission('tasks.edit')) throw new Exception('You do not have permission to edit tasks.');
             $name = trim($_POST['name'] ?? '');
             $color = $_POST['color'] ?? '#6c5ce7';
             
@@ -101,6 +107,7 @@ try {
             
         case 'toggle_label':
             if (!verifyCsrfToken()) throw new Exception('Invalid token');
+            if (!hasPermission('tasks.edit')) throw new Exception('You do not have permission to edit tasks.');
             $taskId = intval($_POST['task_id']);
             $labelId = intval($_POST['label_id']);
             

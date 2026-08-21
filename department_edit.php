@@ -2,7 +2,7 @@
 $pageTitle = 'Edit Department';
 require_once __DIR__ . '/includes/header.php';
 
-if (!isAdmin()) {
+if (!hasPermission('departments.edit')) {
     setFlash('error', 'You do not have permission to edit departments.');
     header('Location: departments.php');
     exit;

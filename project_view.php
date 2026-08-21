@@ -1,6 +1,7 @@
 <?php
 $pageTitle = 'Project Details';
 require_once __DIR__ . '/includes/header.php';
+requirePermission('projects.view');
 
 $id = intval($_GET['id'] ?? 0);
 $stmt = $pdo->prepare("SELECT * FROM projects WHERE id = ?");

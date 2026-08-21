@@ -1,6 +1,7 @@
 <?php
 $pageTitle = 'Sprint Details';
 require_once __DIR__ . '/includes/header.php';
+requirePermission('sprints.view');
 
 $id = intval($_GET['id'] ?? 0);
 $stmt = $pdo->prepare("SELECT s.*, p.name as project_name FROM sprints s JOIN projects p ON s.project_id = p.id WHERE s.id = ?");

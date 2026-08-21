@@ -1,7 +1,7 @@
 <?php
 $pageTitle = 'View Invoice';
 require_once __DIR__ . '/includes/header.php';
-requireAdmin();
+requirePermission('finance.invoices');
 
 $id = intval($_GET['id'] ?? 0);
 if (!$id) {

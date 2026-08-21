@@ -1,6 +1,7 @@
 <?php
 $pageTitle = 'Reports';
 require_once __DIR__ . '/includes/header.php';
+requirePermission('reports.view');
 
 $projectStatuses = $pdo->query("SELECT status, COUNT(*) as cnt FROM projects GROUP BY status")->fetchAll(PDO::FETCH_KEY_PAIR);
 $taskStatuses = $pdo->query("SELECT status, COUNT(*) as cnt FROM tasks GROUP BY status")->fetchAll(PDO::FETCH_KEY_PAIR);

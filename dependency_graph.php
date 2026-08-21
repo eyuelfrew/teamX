@@ -1,6 +1,7 @@
 <?php
 $pageTitle = 'Dependency Graph';
 require_once __DIR__ . '/includes/header.php';
+requirePermission('tasks.view');
 
 $userId = $_SESSION['user_id'];
 $projectId = intval($_GET['project_id'] ?? 0);

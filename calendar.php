@@ -1,6 +1,7 @@
 <?php
 $pageTitle = 'Calendar';
 require_once __DIR__ . '/includes/header.php';
+requirePermission('tasks.view');
 
 $userId = $_SESSION['user_id'];
 

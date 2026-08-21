@@ -1,6 +1,7 @@
 <?php
 $pageTitle = 'Projects';
 require_once __DIR__ . '/includes/header.php';
+requirePermission('projects.view');
 
 $statusFilter = $_GET['status'] ?? '';
 $priorityFilter = $_GET['priority'] ?? '';
@@ -26,7 +27,9 @@ $projects = $stmt->fetchAll();
         <h1 class="page-title">Projects</h1>
         <p class="page-subtitle"><?= count($projects) ?> projects total</p>
     </div>
+    <?php if (hasPermission('projects.create')): ?>
     <a href="project_create.php" class="btn btn-primary"><i class="fas fa-plus"></i> New Project</a>
+    <?php endif; ?>
 </div>
 
 <div class="filters">
@@ -64,7 +67,9 @@ $projects = $stmt->fetchAll();
     <i class="fas fa-folder-open"></i>
     <h3>No projects found</h3>
     <p>Create your first project to get started.</p>
+    <?php if (hasPermission('projects.create')): ?>
     <a href="project_create.php" class="btn btn-primary"><i class="fas fa-plus"></i> New Project</a>
+    <?php endif; ?>
 </div>
 <?php else: ?>
 <div class="table-wrapper card">

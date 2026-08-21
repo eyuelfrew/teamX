@@ -1,6 +1,7 @@
 <?php
 $pageTitle = 'Organization Chart';
 require_once __DIR__ . '/includes/header.php';
+requirePermission('departments.view');
 
 // Get all members with their reporting structure
 $members = $pdo->query("

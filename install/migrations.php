@@ -62,6 +62,54 @@ function run_migrations($pdo) {
                 FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
             ) ENGINE=InnoDB");
         },
+
+        '2026_08_18_001_expand_roles' => function ($pdo) {
+            $pdo->exec("ALTER TABLE users
+                MODIFY role ENUM('admin','manager','lead','member','viewer') DEFAULT 'member'");
+
+            $roleDefaults = [
+                'manager' => [
+                    'projects.view', 'projects.create', 'projects.edit', 'projects.delete',
+                    'tasks.view', 'tasks.create', 'tasks.edit', 'tasks.delete', 'tasks.assign',
+                    'team.view', 'team.create', 'team.edit', 'team.delete',
+                    'departments.view', 'departments.create', 'departments.edit', 'departments.delete',
+                    'finance.view',
+                    'reports.view', 'reports.department',
+                    'sprints.view', 'sprints.create', 'sprints.edit', 'sprints.delete',
+                    'notifications.view',
+                ],
+                'lead' => [
+                    'projects.view',
+                    'tasks.view', 'tasks.create', 'tasks.edit', 'tasks.delete', 'tasks.assign',
+                    'team.view', 'departments.view',
+                    'reports.view', 'reports.department',
+                    'sprints.view', 'sprints.create', 'sprints.edit', 'sprints.delete',
+                    'notifications.view',
+                ],
+                'member' => [
+                    'projects.view',
+                    'tasks.view', 'tasks.create', 'tasks.edit',
+                    'team.view', 'departments.view',
+                    'reports.view',
+                    'sprints.view', 'sprints.create', 'sprints.edit',
+                    'notifications.view',
+                ],
+                'viewer' => [
+                    'projects.view', 'tasks.view', 'team.view', 'departments.view',
+                    'reports.view', 'sprints.view', 'notifications.view',
+                ],
+            ];
+
+            $stmt = $pdo->prepare(
+                "INSERT IGNORE INTO role_permissions (role, permission_id)
+                 SELECT ?, id FROM permissions WHERE name = ?"
+            );
+            foreach ($roleDefaults as $role => $names) {
+                foreach ($names as $permName) {
+                    $stmt->execute([$role, $permName]);
+                }
+            }
+        },
     ];
 
     $stmt = $pdo->prepare("INSERT INTO schema_migrations (name) VALUES (?)");

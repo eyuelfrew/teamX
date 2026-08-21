@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/includes/header.php';
-requireAdmin();
+requirePermission('finance.invoices');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: finance_invoices.php');

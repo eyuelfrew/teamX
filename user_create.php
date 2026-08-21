@@ -27,7 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = 'Password must be at least 6 characters.';
         } elseif ($password !== $confirmPassword) {
             $error = 'Passwords do not match.';
-        } elseif (!in_array($role, ['admin', 'member'])) {
+        } elseif (!isValidRole($role)) {
             $error = 'Invalid role.';
         } else {
             // Check if email exists
@@ -112,10 +112,13 @@ $departments = $pdo->query("SELECT id, name FROM departments WHERE status = 'act
         <div class="form-group">
             <label class="form-label">System Role *</label>
             <select name="role" class="form-control" required>
-                <option value="member" <?= ($_POST['role'] ?? 'member') === 'member' ? 'selected' : '' ?>>Member</option>
-                <option value="admin" <?= ($_POST['role'] ?? '') === 'admin' ? 'selected' : '' ?>>Admin</option>
+                <?php foreach (getSystemRoles() as $roleKey => $roleDetail): ?>
+                <option value="<?= $roleKey ?>" <?= ($_POST['role'] ?? 'member') === $roleKey ? 'selected' : '' ?>><?= sanitize($roleDetail['label']) ?></option>
+                <?php endforeach; ?>
             </select>
-            <p style="font-size:11px; color:var(--text-muted); margin-top:4px;">Admins have full access to all features including finance and settings.</p>
+            <p style="font-size:11px; color:var(--text-muted); margin-top:4px;">
+                Role access is configurable under Permissions. Admins always have full access including finance and settings.
+            </p>
         </div>
         
         <h3 style="font-size:14px; font-weight:600; color:var(--text-secondary); margin:24px 0 16px;">

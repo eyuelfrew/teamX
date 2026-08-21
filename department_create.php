@@ -2,7 +2,7 @@
 $pageTitle = 'Create Department';
 require_once __DIR__ . '/includes/header.php';
 
-if (!isAdmin()) {
+if (!hasPermission('departments.create')) {
     setFlash('error', 'You do not have permission to create departments.');
     header('Location: departments.php');
     exit;
